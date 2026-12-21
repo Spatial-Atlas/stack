@@ -1,0 +1,149 @@
+// kate: replace-tabs off; indent-width 4; indent-mode normal
+// vim: ts=4:sw=4:noexpandtab
+/*
+
+Copyright (c) 2010--2012,
+François Pomerleau and Stephane Magnenat, ASL, ETHZ, Switzerland
+You can contact the authors at <f dot pomerleau at gmail dot com> and
+<stephane at magnenat dot net>
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * Neither the name of the <organization> nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL ETH-ASL BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include "PointMatcher.h"
+
+#include "Functions.h"
+
+#include <iostream>
+
+using namespace PointMatcherSupport;
+
+//! Construct a transformation exception
+TransformationError::TransformationError(const std::string& reason) : runtime_error(reason) {
+}
+
+template<typename T>
+typename PointMatcher<T>::DataPoints PointMatcher<T>::RigidBodyTransformation::compute(const DataPoints& input,
+                                                                                       const TransformationParameters& parameters) const {
+  DataPoints transformedCloud = input;
+  inPlaceCompute(parameters, transformedCloud);
+  return transformedCloud;
+}
+
+template<typename T>
+void PointMatcher<T>::RigidBodyTransformation::inPlaceCompute(const TransformationParameters& parameters, DataPoints& cloud) const {
+  assert(cloud.features.rows() == parameters.rows());
+  assert(parameters.rows() == parameters.cols());
+
+  const unsigned int nbRows = parameters.rows() - 1;
+  const unsigned int nbCols = parameters.cols() - 1;
+
+  const TransformationParameters R(parameters.topLeftCorner(nbRows, nbCols));
+
+  if (this->checkParameters(parameters) == false)
+    throw TransformationError("RigidBodyTransformation: Error, rotation matrix is not orthogonal.");
+
+  // Apply the transformation to features.
+  // B = A * B translates to B.transpose() *= A.transpose()
+  cloud.features.transpose().applyOnTheRight(parameters.transpose());
+
+  // Apply the transformation to descriptors
+  int row(0);
+  const int descCols(cloud.descriptors.cols());
+  for (size_t i = 0; i < cloud.descriptorLabels.size(); ++i) {
+    const int span(cloud.descriptorLabels[i].span);
+    const std::string& name(cloud.descriptorLabels[i].text);
+    if (name == "normals" || name == "observationDirections") {
+      // Rotate descriptors.
+      // B = A * B translates to B.transpose *= A.transpose()
+      cloud.descriptors.block(row, 0, span, descCols).transpose().applyOnTheRight(R.transpose());
+    }
+
+    row += span;
+  }
+}
+
+//! Ensure orthogonality of the rotation matrix
+template<typename T>
+bool PointMatcher<T>::RigidBodyTransformation::checkParameters(const TransformationParameters& parameters) const {
+  //FIXME: FP - should we put that as function argument?
+  const T epsilon = 0.001;
+  const unsigned int nbRows = parameters.rows() - 1;
+  const unsigned int nbCols = parameters.cols() - 1;
+
+  const TransformationParameters R(parameters.topLeftCorner(nbRows, nbCols));
+
+  if (anyabs(1 - R.determinant()) > epsilon)
+    return false;
+  else
+    return true;
+}
+
+//! Force orthogonality of the rotation matrix
+template<typename T>
+typename PointMatcher<T>::TransformationParameters PointMatcher<T>::RigidBodyTransformation::correctParameters(
+  const TransformationParameters& parameters) const {
+  TransformationParameters ortho = parameters;
+  if (ortho.cols() == 4) {
+    //const Eigen::Matrix<T, 3, 1> col0 = parameters.block(0, 0, 3, 1).normalized();
+    const Eigen::Matrix<T, 3, 1> col1 = parameters.block(0, 1, 3, 1).normalized();
+    const Eigen::Matrix<T, 3, 1> col2 = parameters.block(0, 2, 3, 1).normalized();
+
+    const Eigen::Matrix<T, 3, 1> newCol0 = col1.cross(col2);
+    const Eigen::Matrix<T, 3, 1> newCol1 = col2.cross(newCol0);
+
+    ortho.block(0, 0, 3, 1) = newCol0;
+    ortho.block(0, 1, 3, 1) = newCol1;
+    ortho.block(0, 2, 3, 1) = col2;
+  } else if (ortho.cols() == 3) {
+    const T epsilon = 0.001;
+
+    // R = [ a b]
+    //     [-b a]
+    if (anyabs(parameters(0, 0) - parameters(1, 1)) > epsilon || anyabs(parameters(1, 0) + parameters(0, 1)) > epsilon) {
+      throw TransformationError("RigidBodyTransformation: Error, only proper rigid transformations are supported.");
+    }
+
+    // mean of a and b
+    T a = (parameters(0, 0) + parameters(1, 1)) / 2;
+    T b = (-parameters(1, 0) + parameters(0, 1)) / 2;
+    T sum = sqrt(pow(a, 2) + pow(b, 2));
+
+    a = a / sum;
+    b = b / sum;
+
+    ortho(0, 0) = a;
+    ortho(0, 1) = b;
+    ortho(1, 0) = -b;
+    ortho(1, 1) = a;
+  }
+
+
+  return ortho;
+}
+
+template struct PointMatcher<float>::RigidBodyTransformation;
+template struct PointMatcher<double>::RigidBodyTransformation;

@@ -1,0 +1,370 @@
+#include "../utest.h"
+#include <ciso646>
+#include <cmath>
+
+using namespace std;
+using namespace PointMatcherSupport;
+
+//---------------------------
+// DataFilter modules
+//---------------------------
+
+// Utility classes
+class DataFilterTest : public IcpHelper {
+public:
+  // Will be called for every tests
+  void SetUp() override
+
+  {
+    icp.setDefault();
+    // Uncomment for console outputs
+    //setLogger(PM::get().LoggerRegistrar.create("FileLogger"));
+
+    // We'll test the filters on reading point cloud
+    icp.readingDataPointsFilters.clear();
+  }
+
+  void addFilter(const string& name, const PM::Parameters& params) {
+    std::shared_ptr<PM::DataPointsFilter> testedDataPointFilter = PM::get().DataPointsFilterRegistrar.create(name, params);
+
+    icp.readingDataPointsFilters.push_back(testedDataPointFilter);
+  }
+
+  void addFilter(const string& name) {
+    std::shared_ptr<PM::DataPointsFilter> testedDataPointFilter = PM::get().DataPointsFilterRegistrar.create(name);
+
+    icp.readingDataPointsFilters.push_back(testedDataPointFilter);
+  }
+
+  static DP generateRandomDataPoints(int nbPoints) {
+    const int dimFeatures = 4;
+    const int dimDescriptors = 3;
+
+    PM::Matrix randFeat = PM::Matrix::Random(dimFeatures, nbPoints);
+    DP::Labels featLabels;
+    featLabels.push_back(DP::Label("x", 1));
+    featLabels.push_back(DP::Label("y", 1));
+    featLabels.push_back(DP::Label("z", 1));
+    featLabels.push_back(DP::Label("pad", 1));
+
+    PM::Matrix randDesc = PM::Matrix::Random(dimDescriptors, nbPoints);
+    DP::Labels descLabels;
+    descLabels.push_back(DP::Label("dummyDesc", 3));
+
+    // Construct the point cloud from the generated matrices
+    DP pointCloud = DP(randFeat, featLabels, randDesc, descLabels);
+
+    return pointCloud;
+  }
+};
+
+TEST_F(DataFilterTest, IdentityDataPointsFilter) {
+  // build test cloud
+  DP ref3DCopy(ref3D);
+
+  // apply and checked
+  addFilter("IdentityDataPointsFilter");
+  icp.readingDataPointsFilters.apply(ref3DCopy);
+  EXPECT_TRUE(ref3D == ref3DCopy);
+}
+
+TEST_F(DataFilterTest, RemoveNaNDataPointsFilter) {
+  // build test cloud
+  DP ref3DCopy(ref3D);
+  int goodCount(0);
+  const NumericType nan(std::numeric_limits<NumericType>::quiet_NaN());
+  for (int i(0); i < ref3DCopy.features.cols(); ++i) {
+    if (rand() % 3 == 0) {
+      ref3DCopy.features(rand() % ref3DCopy.features.rows(), i) = nan;
+    } else {
+      ++goodCount;
+    }
+  }
+
+  // apply and checked
+  addFilter("RemoveNaNDataPointsFilter");
+  icp.readingDataPointsFilters.apply(ref3DCopy);
+  EXPECT_TRUE(ref3DCopy.features.cols() == goodCount);
+}
+
+TEST_F(DataFilterTest, SurfaceNormalDataPointsFilter) {
+  // This filter create descriptor, so parameters should'nt impact results
+  params = PM::Parameters();
+  params["knn"] = "5";
+  params["epsilon"] = "0.1";
+  params["keepNormals"] = "1";
+  params["keepDensities"] = "1";
+  params["keepEigenValues"] = "1";
+  params["keepEigenVectors"] = "1";
+  params["keepMatchedIds"] = "1";
+  // FIXME: the parameter keepMatchedIds seems to do nothing...
+
+  addFilter("SurfaceNormalDataPointsFilter", params);
+  validate3dTransformation();
+
+  // TODO: standardize how filter are tested:
+  // 1- impact on number of points
+  // 2- impact on descriptors
+  // 3- impact on ICP (that's what we test now)
+}
+
+TEST_F(DataFilterTest, MaxDensityDataPointsFilter) {
+  // Ratio has been selected to not affect the points too much
+  vector<double> ratio = { 100, 1000, 5000 }; // NOLINT(cppcoreguidelines-avoid-magic-numbers, readability-magic-numbers)
+
+  for (unsigned i = 0; i < ratio.size(); i++) {
+    icp.readingDataPointsFilters.clear();
+    params = PM::Parameters();
+    params["knn"] = "5";
+    params["epsilon"] = "0.1";
+    params["keepNormals"] = "0";
+    params["keepDensities"] = "1";
+    params["keepEigenValues"] = "0";
+    params["keepEigenVectors"] = "0";
+    params["keepMatchedIds"] = "0";
+
+    addFilter("SurfaceNormalDataPointsFilter", params);
+
+    params = PM::Parameters();
+    params["maxDensity"] = toParam(ratio[i]);
+
+    addFilter("MaxDensityDataPointsFilter", params);
+
+    validate3dTransformation();
+
+    Eigen::Index nbInitPts = data3D.features.cols();
+    Eigen::Index nbRemainingPts = icp.getPrefilteredReadingPtsCount();
+    EXPECT_TRUE(nbRemainingPts < nbInitPts);
+  }
+}
+
+TEST_F(DataFilterTest, OrientNormalsDataPointsFilter) {
+  // Used to create normal for reading point cloud
+  std::shared_ptr<PM::DataPointsFilter> extraDataPointFilter;
+  extraDataPointFilter = PM::get().DataPointsFilterRegistrar.create("SurfaceNormalDataPointsFilter");
+  icp.readingDataPointsFilters.push_back(extraDataPointFilter);
+  addFilter("ObservationDirectionDataPointsFilter");
+  addFilter("OrientNormalsDataPointsFilter", { { "towardCenter", toParam(false) } });
+  validate3dTransformation();
+}
+
+
+TEST_F(DataFilterTest, RandomSamplingDataPointsFilter) {
+  for (const double prob : { 0.8, 0.85, 0.9, 0.95 }) // NOLINT(cppcoreguidelines-avoid-magic-numbers, readability-magic-numbers)
+  {
+    for (const unsigned int samplingMethod : { 0, 1 }) // NOLINT(cppcoreguidelines-avoid-magic-numbers, readability-magic-numbers)
+    {
+      // Try to avoid too low value for the reduction to avoid under sampling
+      params = PM::Parameters();
+      params["prob"] = toParam(prob);
+      params["randomSamplingMethod"] = toParam(samplingMethod);
+
+      icp.readingDataPointsFilters.clear();
+      addFilter("RandomSamplingDataPointsFilter", params);
+      validate3dTransformation();
+    }
+  }
+}
+
+TEST_F(DataFilterTest, SortByScalarDescriptorValueDataPointsFilter) {
+  DP cloud = generateRandomDataPoints(5);
+
+  PM::Matrix timeDescriptor(1, 5);
+  timeDescriptor << 0.4f, 0.1f, 0.3f, 0.1f, 0.2f;
+  cloud.addDescriptor("time", timeDescriptor);
+
+  PM::Matrix markerDescriptor(1, 5);
+  markerDescriptor << 10.0f, 11.0f, 12.0f, 13.0f, 14.0f;
+  cloud.addDescriptor("marker", markerDescriptor);
+
+  auto filter = PM::get().DataPointsFilterRegistrar.create("SortByScalarDescriptorValueDataPointsFilter");
+  filter->inPlaceFilter(cloud);
+
+  const auto sortedTimes = cloud.getDescriptorViewByName("time");
+  const auto sortedMarkers = cloud.getDescriptorViewByName("marker");
+
+  for (int i = 1; i < sortedTimes.cols(); ++i) {
+    EXPECT_LE(sortedTimes(0, i - 1), sortedTimes(0, i));
+  }
+
+  // Stable sort: original order of equal timestamps (0.1) must be preserved.
+  EXPECT_FLOAT_EQ(sortedMarkers(0, 0), 11.0f);
+  EXPECT_FLOAT_EQ(sortedMarkers(0, 1), 13.0f);
+}
+
+TEST_F(DataFilterTest, SortByScalarDescriptorValueDataPointsFilterThrowsIfMissingDescriptor) {
+  DP cloud = generateRandomDataPoints(7);
+  auto filter = PM::get().DataPointsFilterRegistrar.create("SortByScalarDescriptorValueDataPointsFilter");
+  EXPECT_THROW(filter->inPlaceFilter(cloud), std::runtime_error);
+}
+
+// NOLINTBEGIN(readability-function-cognitive-complexity)
+TEST_F(DataFilterTest, OctreeGridDataPointsFilter) {
+  const unsigned int nbPts = 60000;
+  const DP cloud = generateRandomDataPoints(nbPts);
+  params = PM::Parameters();
+
+  std::shared_ptr<PM::DataPointsFilter> octreeFilter;
+
+  for (const int samplingMethod : { 0 })
+    for (const size_t maxData : { 1, 5 })
+      for (const NumericType maxSize : { 0., 0.05 }) {
+        params.clear();
+        params["maxPointByNode"] = toParam(maxData);
+        params["maxSizeByNode"] = toParam(maxSize);
+        params["samplingMethod"] = toParam(samplingMethod);
+        params["buildParallel"] = "1";
+        params["centerAtOrigin"] = "1";
+
+        octreeFilter = PM::get().DataPointsFilterRegistrar.create("OctreeGridDataPointsFilter", params);
+
+        const DP filteredCloud = octreeFilter->filter(cloud);
+
+        if (maxData == 1 and maxSize == 0.) {
+          // 1/pts by octants + validate parallel build
+          // the number of point should not change
+          // the sampling methods should not change anything
+          //Check number of points
+          EXPECT_EQ(cloud.getNbPoints(), filteredCloud.getNbPoints());
+          EXPECT_EQ(cloud.getDescriptorDim(), filteredCloud.getDescriptorDim());
+
+          EXPECT_EQ(filteredCloud.getNbPoints(), nbPts);
+        } else {
+          //Check number of points
+          EXPECT_GT(cloud.getNbPoints(), filteredCloud.getNbPoints());
+        }
+        //Validate transformation
+        icp.readingDataPointsFilters.clear();
+        addFilter("OctreeGridDataPointsFilter", params);
+        validate3dTransformation();
+      }
+}
+// NOLINTEND(readability-function-cognitive-complexity)
+
+TEST_F(DataFilterTest, NormalSpaceDataPointsFilter) {
+  const size_t nbPts = 60000;
+  DP cloud = generateRandomDataPoints(nbPts);
+  params = PM::Parameters();
+
+  const size_t nbPts3D = ref3D.getNbPoints();
+
+  std::shared_ptr<PM::DataPointsFilter> nssFilter;
+
+  //Compute normals
+  auto paramsNorm = PM::Parameters();
+  paramsNorm["knn"] = "5";
+  paramsNorm["epsilon"] = "0.1";
+  paramsNorm["keepNormals"] = "1";
+  std::shared_ptr<PM::DataPointsFilter> normalFilter =
+    PM::get().DataPointsFilterRegistrar.create("SurfaceNormalDataPointsFilter", paramsNorm);
+
+  normalFilter->inPlaceFilter(cloud);
+
+  //Evaluate filter
+  std::vector<size_t> samples = { nbPts, nbPts3D };
+  for (const NumericType epsilon :
+       { M_PI / 6.0f, M_PI / 32.0f, M_PI / 64.0f }) // NOLINT(cppcoreguidelines-avoid-magic-numbers, readability-magic-numbers)
+  {
+    for (const size_t nbSample : samples) {
+      icp.readingDataPointsFilters.clear();
+
+      params.clear();
+      params["epsilon"] = toParam(epsilon);
+      params["nbSample"] = toParam(nbSample);
+
+      nssFilter = PM::get().DataPointsFilterRegistrar.create("NormalSpaceDataPointsFilter", params);
+
+      addFilter("SurfaceNormalDataPointsFilter", paramsNorm);
+      addFilter("NormalSpaceDataPointsFilter", params);
+
+      const DP filteredCloud = nssFilter->filter(cloud);
+
+      if (nbSample == nbPts) {
+        //Check number of points
+        EXPECT_EQ(cloud.getNbPoints(), filteredCloud.getNbPoints());
+        EXPECT_EQ(cloud.getDescriptorDim(), filteredCloud.getDescriptorDim());
+
+        EXPECT_EQ(filteredCloud.getNbPoints(), nbPts);
+      }
+
+      validate3dTransformation();
+      EXPECT_GE(cloud.getNbPoints(), filteredCloud.getNbPoints());
+    }
+  }
+}
+
+
+TEST_F(DataFilterTest, DistanceLimitDataPointsFilter) {
+  params = PM::Parameters();
+  params["dim"] = "0";
+  params["dist"] = toParam(6.0); // NOLINT(cppcoreguidelines-avoid-magic-numbers, readability-magic-numbers)
+  params["removeInside"] = "0";
+
+  // Filter on x axis
+  params["dim"] = "0";
+  icp.readingDataPointsFilters.clear();
+  addFilter("DistanceLimitDataPointsFilter", params);
+  validate3dTransformation();
+
+  // Filter on y axis
+  params["dim"] = "1";
+  icp.readingDataPointsFilters.clear();
+  addFilter("DistanceLimitDataPointsFilter", params);
+  validate3dTransformation();
+
+  // Filter on z axis (not existing)
+  params["dim"] = "2";
+  icp.readingDataPointsFilters.clear();
+  addFilter("DistanceLimitDataPointsFilter", params);
+  validate3dTransformation();
+
+  // Filter on a radius
+  params["dim"] = "-1";
+  icp.readingDataPointsFilters.clear();
+  addFilter("DistanceLimitDataPointsFilter", params);
+  validate3dTransformation();
+
+  // Parameter outside valid range
+  params["dim"] = "3";
+  //TODO: specify the exception, move that to GenericTest
+  EXPECT_ANY_THROW(addFilter("DistanceLimitDataPointsFilter", params));
+
+
+  params = PM::Parameters();
+  params["dim"] = "0";
+  params["dist"] = toParam(0.05);
+  params["removeInside"] = "1";
+
+  // Filter on x axis
+  params["dim"] = "0";
+  icp.readingDataPointsFilters.clear();
+  addFilter("DistanceLimitDataPointsFilter", params);
+  validate3dTransformation();
+
+  // Filter on y axis
+  params["dim"] = "1";
+  icp.readingDataPointsFilters.clear();
+  addFilter("DistanceLimitDataPointsFilter", params);
+  validate3dTransformation();
+
+  // Filter on z axis (not existing)
+  params["dim"] = "2";
+  icp.readingDataPointsFilters.clear();
+  addFilter("DistanceLimitDataPointsFilter", params);
+  validate3dTransformation();
+
+  // Filter on a radius
+  params["dim"] = "-1";
+  icp.readingDataPointsFilters.clear();
+  addFilter("DistanceLimitDataPointsFilter", params);
+  validate3dTransformation();
+}
+
+TEST_F(DataFilterTest, SameFilterInstanceTwice) {
+  params = PM::Parameters();
+
+  std::shared_ptr<PM::DataPointsFilter> filters = PM::get().DataPointsFilterRegistrar.create("DistanceLimitDataPointsFilter", params);
+
+  icp.referenceDataPointsFilters.push_back(filters);
+  icp.readingDataPointsFilters.push_back(filters);
+}

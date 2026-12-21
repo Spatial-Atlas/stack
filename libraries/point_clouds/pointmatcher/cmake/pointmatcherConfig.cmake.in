@@ -1,0 +1,10 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+find_dependency(Eigen3 REQUIRED)
+find_dependency(Boost REQUIRED COMPONENTS chrono date_time program_options system thread timer)
+find_dependency(nabo REQUIRED)
+find_dependency(yaml-cpp REQUIRED)
+
+include("${CMAKE_CURRENT_LIST_DIR}/pointmatcherTargets.cmake")

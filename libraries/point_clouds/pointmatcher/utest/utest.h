@@ -1,0 +1,54 @@
+#ifndef UTEST_HPP_
+#define UTEST_HPP_
+
+#include "pointmatcher/PointMatcher.h"
+#include "pointmatcher/IO.h"
+#include <gtest/gtest.h>
+
+#include <string>
+#include <fstream>
+
+typedef float NumericType;
+typedef PointMatcher<NumericType> PM;
+typedef PM::DataPoints DP;
+
+extern std::string dataPath;
+
+extern DP ref3D;
+extern DP data3D;
+extern PM::TransformationParameters validT3d;
+
+//---------------------------
+// Base for ICP tests
+//---------------------------
+
+class IcpHelper : public testing::Test {
+public:
+  PM::ICP icp;
+
+  PM::Parameters params;
+
+  virtual void dumpVTK() {
+    // Make available a VTK inspector for manual inspection
+    icp.inspector = PM::get().InspectorRegistrar.create("VTKFileInspector", { { "baseFileName", "./unitTest" } });
+  }
+
+  void validate3dTransformation() {
+    const PM::TransformationParameters identityTransform{ PM::Matrix::Identity(4, 4) };
+    const PM::TransformationParameters testT = icp.registerPoints(data3D, ref3D, identityTransform);
+    const int dim = validT3d.cols();
+
+    const auto validTrans = validT3d.block(0, dim - 1, dim - 1, 1).norm();
+    const auto testTrans = testT.block(0, dim - 1, dim - 1, 1).norm();
+
+    const auto testRotation = PM::Quaternion(Eigen::Matrix<NumericType, 3, 3>(testT.topLeftCorner(3, 3)));
+    const auto validRotation = PM::Quaternion(Eigen::Matrix<NumericType, 3, 3>(validT3d.topLeftCorner(3, 3)));
+
+    const auto angleDist = validRotation.angularDistance(testRotation);
+
+    EXPECT_NEAR(validTrans, testTrans, 0.1);
+    EXPECT_NEAR(angleDist, 0.0, 0.1);
+  }
+};
+
+#endif /* UTEST_HPP_ */

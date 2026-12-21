@@ -1,0 +1,73 @@
+#include "../utest.h"
+
+using namespace std;
+using namespace PointMatcherSupport;
+
+//---------------------------
+// Error modules
+//---------------------------
+
+// Utility classes
+class ErrorMinimizerTest : public IcpHelper {
+public:
+  // Will be called for every tests
+  void SetUp() override
+
+  {
+    icp.setDefault();
+    // Uncomment for consol outputs
+    //setLogger(PM::get().LoggerRegistrar.create("FileLogger"));
+  }
+};
+
+TEST_F(ErrorMinimizerTest, PointToPlaneErrorMinimizer) {
+  validate3dTransformation();
+}
+
+TEST_F(ErrorMinimizerTest, ErrorElements) {
+  const unsigned int nbPoints = 100;
+  const unsigned int dimFeatures = 4;
+  const unsigned int dimDescriptors = 3;
+
+  // Fake DataPoints
+  PM::Matrix randFeat = PM::Matrix::Random(dimFeatures, nbPoints);
+  DP::Labels featLabels;
+  featLabels.push_back(DP::Label("x", 1));
+  featLabels.push_back(DP::Label("y", 1));
+  featLabels.push_back(DP::Label("z", 1));
+  featLabels.push_back(DP::Label("pad", 1));
+
+  PM::Matrix randDesc = PM::Matrix::Random(dimDescriptors, nbPoints);
+  DP::Labels descLabels;
+  descLabels.push_back(DP::Label("dummyDesc", 3));
+
+  // Construct the point cloud from the generated matrices
+  DP request = DP(randFeat, featLabels, randDesc, descLabels);
+  DP source = DP(randFeat, featLabels, randDesc, descLabels);
+
+  // Fake Weights
+  PM::OutlierWeights weights = PM::OutlierWeights::Ones(1, nbPoints);
+
+  // Fake Matches
+  PM::Matches::Ids ids(1, nbPoints);
+  PM::Matches::Dists dists(1, nbPoints);
+
+  for (unsigned int i = 0; i < nbPoints; i++) {
+    ids(0, i) = i;
+    dists(0, i) = 1.0;
+  }
+
+  // Construct matches from generated matrices
+  PM::Matches matches(dists, ids);
+
+
+  // Finally, the constructor for ErrorElements
+  PM::PointToPlaneErrorMinimizer::ErrorElements mPts(request, source, weights, matches);
+
+  // check number of points
+  EXPECT_EQ(mPts.reference.getNbPoints(), nbPoints);
+  EXPECT_EQ(mPts.reference.getNbPoints(), mPts.reading.getNbPoints());
+
+  // check descriptor
+  EXPECT_EQ(mPts.reference.getDescriptorDim(), dimDescriptors);
+}

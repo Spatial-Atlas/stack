@@ -1,0 +1,168 @@
+#include "../utest.h"
+
+using namespace std;
+using namespace PointMatcherSupport;
+
+
+static inline Eigen::Transform<NumericType, 3, Eigen::Affine> buildUpTransformation3D(const Eigen::Matrix<NumericType, 3, 1>& translation,
+                                                                                      const PM::Quaternion& rotation,
+                                                                                      const NumericType scale = 1.0) {
+  const Eigen::Transform<NumericType, 3, Eigen::Affine> transformation =
+    Eigen::Translation<NumericType, 3>(translation) * Eigen::AngleAxis<NumericType>(rotation.normalized()) * Eigen::Scaling(scale);
+  return transformation;
+}
+
+static inline void assertOnDataPointsTransformation(const PM::DataPoints& cloud, const PM::TransformationParameters& transformation,
+                                                    PM::RigidBodyTransformation& transformator,
+                                                    const NumericType kEpsilonNumericalError = 1e-6) {
+  // Transform point cloud.
+  auto transformedCloud = cloud;
+  transformator.inPlaceCompute(transformation, transformedCloud);
+  // Assert on the result.
+  // Transformation quality. 'Who tests the unit test?'
+  EXPECT_TRUE(transformator.checkParameters(transformation));
+  // Features.
+  for (size_t i = 0; i < cloud.getNbPoints(); ++i) {
+    const auto transformedFeature = transformation * cloud.features.col(i);
+    ASSERT_TRUE(transformedFeature.isApprox(transformedCloud.features.col(i), kEpsilonNumericalError))
+      << "Expected\n"
+      << transformedFeature << "\nComputed\n"
+      << transformedCloud.features.col(i);
+  }
+
+  // Descriptors.
+  int row(0);
+  const int descCols(cloud.descriptors.cols());
+  const unsigned int nbRows = transformation.rows() - 1;
+  const unsigned int nbCols = transformation.cols() - 1;
+  const PM::TransformationParameters R(transformation.topLeftCorner(nbRows, nbCols));
+  for (size_t i = 0; i < cloud.descriptorLabels.size(); ++i) {
+    const int span(cloud.descriptorLabels[i].span);
+    const std::string& name(cloud.descriptorLabels[i].text);
+    if (name == "normals" || name == "observationDirections") {
+      const auto transformedDescriptor = R * cloud.descriptors.block(row, 0, span, descCols);
+      ASSERT_TRUE(transformedDescriptor.isApprox(transformedCloud.descriptors.block(row, 0, span, descCols), kEpsilonNumericalError))
+        << "Expected\n"
+        << transformedDescriptor << "\nComputed\n"
+        << transformedCloud.descriptors.block(row, 0, span, descCols);
+    }
+    row += span;
+  }
+  EXPECT_EQ(cloud.featureLabels, transformedCloud.featureLabels);
+  EXPECT_EQ(cloud.descriptorLabels, transformedCloud.descriptorLabels);
+}
+
+//---------------------------
+// Transformation Checker modules
+//---------------------------
+
+// Utility classes
+class TransformationCheckerTest : public IcpHelper {
+public:
+  std::shared_ptr<PM::TransformationChecker> transformCheck;
+
+  // Will be called for every tests
+  void SetUp() override
+
+  {
+    icp.setDefault();
+    // Uncomment for consol outputs
+    //setLogger(PM::get().LoggerRegistrar.create("FileLogger"));
+
+    icp.transformationCheckers.clear();
+  }
+
+  void addFilter(const string& name, const PM::Parameters& params) {
+    transformCheck = PM::get().TransformationCheckerRegistrar.create(name, params);
+
+    icp.transformationCheckers.push_back(transformCheck);
+  }
+};
+
+
+TEST_F(TransformationCheckerTest, CounterTransformationChecker) {
+  addFilter("CounterTransformationChecker", { { "maxIterationCount", toParam(20) } });
+  validate3dTransformation();
+}
+
+TEST_F(TransformationCheckerTest, DifferentialTransformationChecker) {
+  addFilter("DifferentialTransformationChecker",
+            { { "minDiffRotErr", toParam(0.001) }, { "minDiffTransErr", toParam(0.001) }, { "smoothLength", toParam(4) } });
+  validate3dTransformation();
+}
+
+TEST_F(TransformationCheckerTest, BoundTransformationChecker) {
+  // Since that transChecker is trigger when the distance is growing
+  // and that we do not expect that to happen in the test dataset, we
+  // keep the Counter to get out of the looop
+  std::shared_ptr<PM::TransformationChecker> extraTransformCheck;
+
+  extraTransformCheck = PM::get().TransformationCheckerRegistrar.create("CounterTransformationChecker");
+  icp.transformationCheckers.push_back(extraTransformCheck);
+
+  addFilter("BoundTransformationChecker", { { "maxRotationNorm", toParam(1.0) }, { "maxTranslationNorm", toParam(1.0) } });
+  validate3dTransformation();
+}
+
+//---------------------------
+// Transformation
+//---------------------------
+TEST(Transformation, RigidBodyTransformationParameterCheck) {
+  PM::RigidBodyTransformation rigidTrans;
+
+  //-------------------------------------
+  // Construct a 3D non-orthogonal matrix
+  PM::Matrix T_3D = PM::Matrix::Identity(4, 4);
+  //T_3D(0,0) = 2.3;
+  //T_3D(0,1) = 0.03;
+  T_3D << 0.99935116, 0.13669771, 0.03436585, 1.71138524, -0.02633967, 0.99326295, -0.04907545, -0.10860933, -0.03615132, 0.04400287,
+    0.99820427, -0.04454497, 0., 0., 0., 1.;
+
+  EXPECT_FALSE(rigidTrans.checkParameters(T_3D));
+
+  EXPECT_THROW(rigidTrans.inPlaceCompute(T_3D, data3D), TransformationError);
+
+  // Check stability over iterations
+  for (int i = 0; i < 10; i++) {
+    T_3D = rigidTrans.correctParameters(T_3D);
+    ASSERT_TRUE(rigidTrans.checkParameters(T_3D));
+  }
+}
+
+TEST(Transformation, ComputeRigidTransformDataPoints3D) {
+  PM::RigidBodyTransformation transformator;
+
+  // Identity.
+  {
+    const Eigen::Matrix<NumericType, 3, 1> translation{ 0, 0, 0 };
+    const PM::Quaternion rotation{ 1, 0, 0, 0 };
+    const Eigen::Transform<NumericType, 3, Eigen::Affine> transformation = buildUpTransformation3D(translation, rotation);
+    // Transform and assert on the result.
+    assertOnDataPointsTransformation(data3D, transformation.matrix(), transformator);
+  }
+
+  // Pure translation.
+  {
+    const Eigen::Matrix<NumericType, 3, 1> translation{ -1.0001, 5, -12321.234 };
+    const PM::Quaternion rotation{ 1, 0, 0, 0 };
+    const Eigen::Transform<NumericType, 3, Eigen::Affine> transformation = buildUpTransformation3D(translation, rotation);
+    // Transform and assert on the result.
+    assertOnDataPointsTransformation(data3D, transformation.matrix(), transformator);
+  }
+  // Pure rotation.
+  {
+    const Eigen::Matrix<NumericType, 3, 1> translation{ 0, 0, 0 };
+    const PM::Quaternion rotation{ 1, -5, 23, 0.5 };
+    const Eigen::Transform<NumericType, 3, Eigen::Affine> transformation = buildUpTransformation3D(translation, rotation);
+    // Transform and assert on the result.
+    assertOnDataPointsTransformation(data3D, transformation.matrix(), transformator);
+  }
+  // Translation + rotation.
+  {
+    const Eigen::Matrix<NumericType, 3, 1> translation{ 1, -3, -4 };
+    const PM::Quaternion rotation{ 0, -2.54, 0, 0.5 };
+    const Eigen::Transform<NumericType, 3, Eigen::Affine> transformation = buildUpTransformation3D(translation, rotation);
+    // Transform and assert on the result.
+    assertOnDataPointsTransformation(data3D, transformation.matrix(), transformator);
+  }
+}
