@@ -1,0 +1,22 @@
+# Third-party notices
+
+Spatial Atlas Stack includes the following third-party source code. Each
+component retains its own license. The source headers identify the notices
+that apply to individual files.
+
+| Component | Location in Stack | License and attribution |
+| --- | --- | --- |
+| [libnabo](https://github.com/ethz-asl/libnabo) | [Nabo](libraries/point_clouds/nabo/) | [BSD terms and copyright notice](LICENSES/libnabo.txt) |
+| [libpointmatcher](https://github.com/norlab-ulaval/libpointmatcher) | [PointMatcher](libraries/point_clouds/pointmatcher/) | [BSD terms and copyright notices](LICENSES/libpointmatcher.txt) |
+| C++11 implementation of experimental any by Denilson das Mercês Amorim, copyright 2016 | [any.hpp](libraries/point_clouds/nabo/include/nabo/third_party/any.hpp) | [Boost Software License 1.0](LICENSES/BSL-1.0.txt) |
+| PointMatcher ROS 2 | (https://github.com/anybotics/pointmatcher_ros |
+
+## Redistribution
+
+Retain the original notices in the source files. For binary distributions
+containing Nabo or PointMatcher, include their copyright notices, conditions
+and disclaimers in the documentation or other accompanying materials.
+
+These notices cover source included in this repository. Dependencies fetched
+during builds and software packaged in container images have their own
+licenses.
