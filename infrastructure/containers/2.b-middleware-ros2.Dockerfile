@@ -78,7 +78,7 @@ FROM middleware-ros2-stage AS production
 
 # Labels
 LABEL description="ROS2 Production Container (${TARGETARCH} micro-architecture)"
-LABEL org.opencontainers.image.source https://github.com/spatial-atlas/monorepo
+LABEL org.opencontainers.image.source https://github.com/spatial-atlas/stack
 
 FROM middleware-ros2-stage AS devel
 
@@ -87,4 +87,4 @@ RUN bash /tmp/scripts/install_ros2_development_tools.sh
 
 # Labels
 LABEL description="ROS2 Development Container (${TARGETARCH} micro-architecture)"
-LABEL org.opencontainers.image.source https://github.com/spatial-atlas/monorepo
+LABEL org.opencontainers.image.source https://github.com/spatial-atlas/stack

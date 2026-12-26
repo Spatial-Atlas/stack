@@ -37,4 +37,4 @@ RUN rm -rf /var/lib/apt/lists/*
 
 # Labels
 LABEL description="Base company image with system monitoring tools (${TARGETARCH} micro-architecture)"
-LABEL org.opencontainers.image.source https://github.com/spatial-atlas/monorepo
+LABEL org.opencontainers.image.source https://github.com/spatial-atlas/stack

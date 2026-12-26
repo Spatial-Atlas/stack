@@ -161,7 +161,7 @@ Use `build_solution_images.sh` to clone a branch/tag, build core + ROS2 packages
 - `TARGET_DEVICE` (required unless `--target-device` is supplied): `amd64` or `jetson`.
 - `MAX_NUMBER_THREADS_BUILD` (default: `nproc`): build parallelism.
 - `BUILD_TYPE` (default: `Release`): CMake build type for core and ROS 2 packages. An explicit `--build-type` takes precedence.
-- `REPO_URL` (default: `git@github.com:spatial-atlas/monorepo.git`): repository to clone.
+- `REPO_URL` (default: `git@github.com:spatial-atlas/stack.git`): repository to clone.
 - `DOCKER_URL_PREFIX` (default: `devel`): first path segment in GHCR (`devel`, `release`, `demo`, `customer-xyz`, etc).
 - `BASE_IMAGE` overrides the foundation image. With `DOCKER_URL_PREFIX=release`, the default is `ghcr.io/spatial-atlas/foundation/middleware-ros2-production-<device>:latest`. Other channels default to `middleware-ros2-devel-<device>:latest` in the same registry path.
 - `SAVED_IMAGE_TEMPLATE` (optional override): full destination template for pushes.

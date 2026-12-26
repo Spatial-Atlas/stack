@@ -33,4 +33,4 @@ RUN pip3 install rosbags --break-system-packages
 
 # Labels
 LABEL description="ROS1 Development Container (amd64 micro-architecture)"
-LABEL org.opencontainers.image.source https://github.com/spatial-atlas/monorepo
+LABEL org.opencontainers.image.source https://github.com/spatial-atlas/stack

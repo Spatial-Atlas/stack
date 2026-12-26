@@ -84,7 +84,7 @@ RUN rm -rf /var/lib/apt/lists/*
 
 # Labels
 LABEL description="Raw Production Container (${TARGETARCH} micro-architecture)"
-LABEL org.opencontainers.image.source https://github.com/spatial-atlas/monorepo
+LABEL org.opencontainers.image.source https://github.com/spatial-atlas/stack
 
 FROM base-stage AS devel
 
@@ -97,4 +97,4 @@ RUN rm -rf /var/lib/apt/lists/*
 
 # Labels
 LABEL description="Raw Development Container with C++ and Python tools (${TARGETARCH} micro-architecture)"
-LABEL org.opencontainers.image.source https://github.com/spatial-atlas/monorepo
+LABEL org.opencontainers.image.source https://github.com/spatial-atlas/stack
