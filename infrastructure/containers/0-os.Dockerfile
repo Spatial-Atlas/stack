@@ -15,8 +15,8 @@ ENV DEBIAN_FRONTEND=noninteractive
 # BuildKit creates a persistent cache directory (keyed to the build) and mounts it at /var/cache/apt
 # only for that RUN step. APT stores downloaded package archives there, so on the next build Docker 
 # can reuse them instead of downloading again.
-# Update package lists
-RUN --mount=type=cache,target=/var/cache/apt apt update
+# Update package lists and upgrade installed packages
+RUN --mount=type=cache,target=/var/cache/apt apt-get update && apt-get upgrade -y
 
 ## Install system monitoring tools
 RUN apt install -y --no-install-recommends \
