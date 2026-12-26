@@ -5,7 +5,7 @@
 On Linux x86-64 or ARM64, install a published CLI release:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Spatial-Atlas/stack/main/cli/install.sh -o install-sa.sh
+curl -fsSL https://github.com/Spatial-Atlas/stack/raw/refs/heads/main/cli/install.sh -o install-sa.sh
 sh install-sa.sh
 ```
 
