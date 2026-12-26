@@ -1,0 +1,24 @@
+# We disable:
+# * modernize-use-trailing-return-type, as it is 100% stylistic.
+# * bugprone-easily-swappable-parameters, as it pushes us to create additional structs for parameters, which increases layering.
+Checks: >
+  bugprone-*,
+  clang-analyzer-*,
+  cppcoreguidelines-*,
+  modernize-*,
+  performance-*,
+  -readability-*,
+  -modernize-use-trailing-return-type,
+  -bugprone-easily-swappable-parameters,
+  -clang-analyzer-deadcode.DeadStores
+
+CheckOptions:
+  # We disable this check, as it leads to more "implicit coding decisions".
+  # We chose to move whatever needs to be moved, instead of looking at how the implementation
+  # is and changes over time.
+  - key: performance-move-const-arg.CheckTriviallyCopyableMove
+    value: "false"
+
+FormatStyle: file # Use formatting style defined in .clang-format file
+WarningsAsErrors: "*"
+UseColor: true

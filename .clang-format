@@ -1,0 +1,16 @@
+## Based on the ANYbotics style guide
+## The ANYbotics style guide is based on google: https://anybotics.github.io/styleguide/cppguide.html
+BasedOnStyle : Google
+# Maximum line width is 140 characters (default: 80)
+ColumnLimit : 140
+# Indent of two spaces, no tabs.
+IndentWidth: 2
+# Always attach braces to surrounding context.
+BreakBeforeBraces: Attach
+# Force pointer alignment with the type (left).
+DerivePointerAlignment: false
+PointerAlignment: Left
+# Sort each include block separately.
+IncludeBlocks: Preserve
+# Do not collapse short functions into one-liners.
+AllowShortFunctionsOnASingleLine: None
