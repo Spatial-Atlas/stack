@@ -1,0 +1,4 @@
+uint8 AUTO_ANCHOR=0
+uint8 EXTERNAL_ANCHOR=1
+
+uint8 value

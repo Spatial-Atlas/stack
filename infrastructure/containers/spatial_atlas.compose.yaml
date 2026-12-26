@@ -1,0 +1,96 @@
+x-solution-base: &solution_base
+  # Resource allocation and hardware access
+  ipc: host
+  network_mode: host
+  pid: host
+  shm_size: 2g
+  stdin_open: true
+  tty: true
+  ## Uncomment if you want to use NVIDIA GPUs ##
+  # gpus: all
+  # runtime: nvidia
+
+  # User and working directory
+  user: "sa-user"
+  working_dir: /home/sa-user/workspace
+
+  # Profiling/debugging capabilities
+  cap_add:
+    - PERFMON
+    - SYS_PTRACE
+  security_opt:
+    - seccomp:unconfined
+  # Allow core dumps to be generated when applications crash, which is essential for post-mortem debugging.
+  ulimits:
+    core: -1
+
+  # Keep the container running indefinitely to allow for interactive use and debugging.
+  command: ["sleep", "infinity"]
+
+
+#############################
+#   Environment variables   #
+#############################
+x-environment-variables-nvidia: &environment_variables_nvidia
+  NVIDIA_VISIBLE_DEVICES: "all"
+  NVIDIA_DRIVER_CAPABILITIES: "all"
+
+x-environment-variables-workstation: &environment_variables_workstation
+  # <<: *environment_variables_nvidia  # Uncomment if you want to use NVIDIA GPUs ##
+  DISPLAY: "${DISPLAY}"
+
+x-environment-variables-jetson: &environment_variables_jetson
+  # <<: *environment_variables_nvidia  # Uncomment if you want to use NVIDIA GPUs ##
+  OMP_NUM_THREADS: 2
+  OMP_WAIT_POLICY: "passive"
+  OMP_PROC_BIND: "close"
+  OMP_PLACES: "cores"
+
+#####################
+#   Volume mounts   #
+#####################
+# Volume mounts for core dumps, X11 socket, localtime, and GPU access
+x-volumes-robot: &volumes_robot
+  - /var/lib/coredumps:/var/lib/coredumps
+  - /etc/localtime:/etc/localtime:ro
+  - /dev/dri:/dev/dri:ro
+
+x-volumes-workstation: &volumes_workstation
+  - ${SPATIAL_ATLAS_DIR_PATH:?}/datasets:/home/sa-user/workspace/datasets
+  - /var/lib/coredumps:/var/lib/coredumps
+  - /tmp/.X11-unix:/tmp/.X11-unix
+  - /etc/localtime:/etc/localtime:ro
+  - /dev/dri:/dev/dri:ro
+
+services:
+  #########   Workstation   #########
+  workstation_deployment_jetson:
+    <<: *solution_base
+    image: ghcr.io/spatial-atlas/devel/solution-ros2-jetson:latest
+    container_name: trial-spatial-atlas-workstation-deployment-jetson
+    volumes: *volumes_workstation
+    environment:
+      <<: [*environment_variables_workstation, *environment_variables_jetson]
+
+  workstation_deployment_amd64:
+    <<: *solution_base
+    image: ghcr.io/spatial-atlas/devel/solution-ros2-amd64:latest
+    container_name: trial-spatial-atlas-workstation-deployment-amd64
+    volumes: *volumes_workstation
+    environment:
+      <<: *environment_variables_workstation
+
+  #########   Robot   #########
+  robot_deployment_jetson:
+    <<: *solution_base
+    image: ghcr.io/spatial-atlas/devel/solution-ros2-jetson:latest
+    container_name: trial-spatial-atlas-robot-deployment-jetson
+    volumes: *volumes_robot
+    environment:
+      <<: *environment_variables_jetson
+
+  robot_deployment_amd64:
+    <<: *solution_base
+    image: ghcr.io/spatial-atlas/devel/solution-ros2-amd64:latest
+    container_name: trial-spatial-atlas-robot-deployment-amd64
+    volumes: *volumes_robot

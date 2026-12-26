@@ -1,0 +1,6 @@
+uint8 IDLE=0
+uint8 LOADING_FROM_FILE=1
+uint8 SAVING_TO_FILE=2
+uint8 OUT_OF_CORE_PAGING=3
+
+uint8 value

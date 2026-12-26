@@ -1,0 +1,9 @@
+slam_ros2_msgs/OperationMode operation_mode
+
+slam_ros2_msgs/InitialGuessMethod initial_guess_method
+
+# Used when initial_guess_method is MANUAL_POSE. The pose must represent T_map_robot.
+geometry_msgs/PoseStamped manual_initial_guess
+---
+bool success
+string message

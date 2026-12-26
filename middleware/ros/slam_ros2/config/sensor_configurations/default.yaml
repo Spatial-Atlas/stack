@@ -1,0 +1,74 @@
+/**:
+  ros__parameters:
+    # This configuration should always be read.
+    # Transforms should be fetched between robot frames, and cached.
+    # All frame names should be kept at hand.
+    coordinate_frames:
+      # Transforms between robot frames are mostly static.
+      # They can be pre-fetched and calibrated on the fly.
+      # The node should fetch all transforms between these frames at startup
+      robot:
+        imu: "imu"
+        lidar: "lidar"
+        base: "base"
+        # This is a real or virtual frame that SLAM uses to publish its outputs for visualization.
+        estimation: "robot"
+        ## Optional frames
+        gnss1: "gnss"
+      # Transforms between inertial frames and from/to robot frames are mostly dynamic.
+      # They are estimated by SLAM and other components.
+      inertial:
+        odometry: "odom"
+        map: "map"
+        ## Optional frames
+        enu: "enu"
+        utm: "utm"
+    transforms:
+      # Unfortunately the ROS2 YAML parser does not support multi-line arrays, so we have to put the rotation matrices in a single line.
+      T_base_lidar:
+        rotation:
+          [
+            1.000000000, 0.000000000, 0.000000000,
+            0.000000000, 1.000000000, 0.000000000,
+            0.000000000, 0.000000000, 1.000000000,
+          ]
+        translation: [0.000000000, 0.000000000, 0.000000000]
+      T_base_imu:
+        rotation:
+          [
+            1.000000000, 0.000000000, 0.000000000,
+            0.000000000, 1.000000000, 0.000000000,
+            0.000000000, 0.000000000, 1.000000000,
+          ]
+        translation: [0.000000000, 0.000000000, 0.000000000]
+      T_base_estimation:
+        rotation:
+          [
+            1.000000000, 0.000000000, 0.000000000,
+            0.000000000, 1.000000000, 0.000000000,
+            0.000000000, 0.000000000, 1.000000000,
+          ]
+        translation: [0.000000000, 0.000000000, 0.000000000]
+    sensors:
+      gnss:
+        mode: "single"
+        gnss1:
+          topic: "/gnss/fix"
+          frequency: 1.0
+          type: "gps_msgs/msg/GPSFix"   # Options: "gps_msgs/msg/GPSFix", "sensor_msgs/msg/NavSatFix"
+      lidar:
+        transport:
+          topic: "/lidar/point_cloud"
+          msg_type: "sensor_msgs/msg/PointCloud2"
+        point_timestamp_type: "seconds"
+        cummulative_timestamp_type: "start_spin"
+        deskew_anchor: "start"
+        frequency: 10.0
+      imu:
+        transport:
+          topic: "/imu/measurements"
+          msg_type: "sensor_msgs/msg/Imu"
+        frequency: 100.0
+        gravity_magnitude: 9.80665
+        gravity_direction: up
+        frame_convention: "flu"

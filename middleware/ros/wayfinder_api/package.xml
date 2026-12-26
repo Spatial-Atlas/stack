@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='utf-8'?>
+<package format="3">
+  <name>wayfinder_api</name>
+  <version>0.1.0</version>
+  <description>Client API for interacting with Wayfinder.</description>
+  <author email="yoshua@spatial-atlas.com">Yoshua Nava</author>
+  <maintainer email="yoshua@spatial-atlas.com">Yoshua Nava</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>geodetic_ros2_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>gps_msgs</depend>
+  <depend>kinematics_ros2_msgs</depend>
+  <depend>logging_ros2_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>rclcpp</depend>
+  <depend>rosbag2_cpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>slam_ros2</depend>
+  <depend>slam_ros2_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>tf2_ros</depend>
+  <depend>visualization_msgs</depend>
+  
+  <test_depend>ament_cmake_gtest</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

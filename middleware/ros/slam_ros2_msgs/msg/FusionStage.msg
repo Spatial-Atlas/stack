@@ -1,0 +1,5 @@
+uint8 UNINITIALIZED=0
+uint8 WAITING_FOR_ANCHOR=1
+uint8 FUSING=2
+
+uint8 value

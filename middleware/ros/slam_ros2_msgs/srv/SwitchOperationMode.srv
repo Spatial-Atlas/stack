@@ -1,0 +1,4 @@
+slam_ros2_msgs/OperationMode desired_operation_mode
+---
+bool success
+string message

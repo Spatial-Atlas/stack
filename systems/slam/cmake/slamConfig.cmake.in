@@ -1,0 +1,20 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+find_dependency(Eigen3 REQUIRED)
+find_dependency(Boost REQUIRED)
+find_dependency(GeographicLib REQUIRED)
+find_dependency(kinematics_cpp REQUIRED COMPONENTS core)
+find_dependency(sensors REQUIRED COMPONENTS core)
+find_dependency(pointmatcher REQUIRED COMPONENTS core)
+find_dependency(logging REQUIRED COMPONENTS core)
+find_dependency(file_handling REQUIRED COMPONENTS core)
+find_dependency(file_handling_flatbuffers REQUIRED)
+find_dependency(GTSAM REQUIRED)
+find_dependency(TBB REQUIRED)
+find_dependency(PDAL REQUIRED CONFIG)
+find_dependency(tl-expected CONFIG REQUIRED)
+find_dependency(OpenMP REQUIRED)
+
+include("${CMAKE_CURRENT_LIST_DIR}/slamTargets.cmake")

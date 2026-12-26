@@ -1,0 +1,139 @@
+slam:
+  ros__parameters:
+    init_operation_mode: "LocalizationAndMapping"
+    coordinate_frames:
+      provider_backend: yaml
+    imu_forward_integrator:
+      min_number_of_integrated_measurements: 1
+    point_cloud_deskewing:
+      enabled: false
+      # Duplicated with sensor parameters
+      anchor_time: "start_scan"
+      time_descriptor_name: "time"
+      use_acceleration_for_deskewing: true
+      min_number_of_imu_samples: 2
+    initial_guess_search:
+      search_method: "IdentityTransform"
+      imu_tilt_estimator:
+        time_window_seconds: 0.2
+        max_mean_angular_velocity_rad_per_sec: 0.15
+        max_mean_acceleration_norm_error_meters_per_second2: 0.5
+    point_cloud_inertial_localization:
+      filters_config_file_path: ""
+      max_translation_delta_to_previous_meters: 1.0
+      max_rotation_delta_to_previous_rad: 0.27 # 15 degrees
+      max_translation_residual_to_prior_meters: 1.0
+      max_orientation_residual_to_prior_rad: 0.27 # 15 degrees
+      max_velocity_residual_to_prior_meters_per_second: 10.0
+      icp:
+        knn:
+          max_matching_distance_meters: 0.5
+          max_num_neighbors: 1
+          max_number_threads: 0
+          number_of_points_per_thread: 8
+        stopping_criteria:
+          max_iterations: 15
+          translation_stagnation_threshold_meters: 0.01
+          rotation_stagnation_threshold_radians: 0.001
+          smooth_length: 5
+          linear_solver_tolerance: 1e-5
+    map:
+      voxel_hash_map:
+        voxel_size_m: 0.1
+        max_precomputed_shell_radius_m: 1.5
+        normal_estimation:
+          min_number_points: 30
+          max_radius_m: 0.5
+
+orchestrator:
+  ros__parameters:
+    initial_state:
+      # When non-empty, load this map through the orchestrated map-loading workflow at startup.
+      map_file_path: ""
+
+trajectory_fuser:
+  ros__parameters:
+    init_fusion_anchoring_mode: "AutoAnchor"
+    init_operation_mode: "Inactive"
+    coordinate_frames:
+      provider_backend: yaml
+    factor_graph:
+      # Common
+      marginalization_window_size: 100
+      optimizer:
+        relinearize_threshold: 0.1
+        relinearize_skip: 1
+      huber_threshold: 1.345
+      # Init
+      initial_roll_pitch_sigma_rad: 0.10
+      initial_yaw_sigma_rad: 0.10
+      initial_position_sigma_meters: 0.01
+      initial_velocity_sigma_meters_per_second: 0.5
+      initial_accelerometer_bias_sigma: 0.10
+      initial_gyroscope_bias_sigma: 0.01
+      # GNSS
+      gnss_gbas_horizontal_sigma_meters: 5.0
+      gnss_gbas_vertical_sigma_meters: 10.0
+      gnss_rtk_float_horizontal_sigma_meters: 0.30
+      gnss_rtk_float_vertical_sigma_meters: 0.50
+      gnss_rtk_fix_horizontal_sigma_meters: 0.02
+      gnss_rtk_fix_vertical_sigma_meters: 0.04
+      gnss_sigma_lower_bound: 0.02
+      gnss_dual_antenna_yaw_sigma_radians: 0.087
+      # IMU
+      imu_accelerometer_noise_density: 0.02
+      imu_gyroscope_noise_density: 2e-3
+      imu_accelerometer_bias_random_walk_sigma: 1e-4
+      imu_gyroscope_bias_random_walk_sigma: 1e-6
+      imu_integration_sigma: 1e-4
+      min_number_of_imu_readings_for_propagation: 3
+      imu_tilt_factory_filter_sigma_radians: 0.15
+      # SLAM
+      slam_pose_translation_sigma_meters: 0.2
+      slam_pose_rotation_sigma_radians: 0.15
+      # Failure detection
+      max_reasonable_speed_meters_per_second: 20.0
+      max_reasonable_accelerometer_bias: 0.5
+      max_reasonable_gyroscope_bias: 0.1
+    max_age_imu_measurements_seconds: 2.0
+    fusion_master_selection:
+      min_dwell_time_seconds: 2.0
+      gnss_freshness_threshold_seconds: 2.0
+      slam_freshness_threshold_seconds: 2.0
+    gnss_sync_queue_size: 10
+    dual_gnss_aligner:
+      error_tolerance_baseline_length_m: 0.1
+      minimum_baseline_length_m: 0.1
+      minimum_horizontal_baseline_length_m: 0.1
+
+transform_broadcaster:
+  ros__parameters:
+    broadcast_static_transforms: true
+    coordinate_frames:
+      provider_backend: yaml
+
+dense_mapper:
+  ros__parameters:
+    operation_mode: "Active"
+    coordinate_frames:
+      provider_backend: yaml
+    map:
+      voxel_hash_map:
+        voxel_size_m: 0.03
+        max_precomputed_shell_radius_m: 1.5
+        normal_estimation:
+          min_number_points: 10
+          max_radius_m: 0.1
+    input_point_cloud_topic: /slam/sensors/filtered_point_cloud
+    publish_period_s: 10.0
+    tf_lookup_timeout_s: 0.1
+
+sequential_replayer:
+  ros__parameters:
+    clock_topic: "/clock"
+    dataset_path: ""
+
+/**:
+  ros__parameters:
+    trajectory:
+      max_size: 50

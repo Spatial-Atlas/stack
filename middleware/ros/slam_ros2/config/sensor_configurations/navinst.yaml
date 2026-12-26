@@ -1,0 +1,70 @@
+/**:
+  ros__parameters:
+    coordinate_frames:
+      robot:
+        imu: "novatel_imu_link"
+        lidar: "velodyne_lidar_link"
+        base: "novatel_imu_link"
+        gnss1: "novatel_imu_link"
+        estimation: "robot"
+      inertial:
+        odometry: "odom"
+        map: "map"
+        enu: "enu"
+        utm: "utm"
+    transforms:
+      T_base_lidar:
+        rotation:
+          [
+            1.000000000, 0.000000000, 0.000000000,
+            0.000000000, 1.000000000, 0.000000000,
+            0.000000000, 0.000000000, 1.000000000,
+          ]
+        translation: [0.169, 0.0, 0.043]
+      T_base_imu:
+        rotation:
+          [
+            1.000000000, 0.000000000, 0.000000000,
+            0.000000000, 1.000000000, 0.000000000,
+            0.000000000, 0.000000000, 1.000000000,
+          ]
+        translation: [0.000000000, 0.000000000, 0.000000000]
+      T_base_estimation:
+        rotation:
+          [
+            1.000000000, 0.000000000, 0.000000000,
+            0.000000000, 1.000000000, 0.000000000,
+            0.000000000, 0.000000000, 1.000000000,
+          ]
+        translation: [0.000000000, 0.000000000, 0.000000000]
+      T_base_gnss1:
+        rotation:
+          [
+            1.000000000, 0.000000000, 0.000000000,
+            0.000000000, 1.000000000, 0.000000000,
+            0.000000000, 0.000000000, 1.000000000,
+          ]
+        translation: [0.000000000, 0.000000000, 0.000000000]
+    sensors:
+      gnss:
+        mode: "single"
+        frequency: 5.0
+        transport:
+          msg_type: "gps_msgs/msg/GPSFix"
+          topic: "/novatel/gps"
+      lidar:
+        transport:
+          topic: "/velodyne/lidar/points"
+          msg_type: "sensor_msgs/msg/PointCloud2"
+        point_timestamp_type: "seconds"
+        cummulative_timestamp_type: "start_spin"
+        deskew_anchor: "start"
+        frequency: 10.0
+      imu:
+        transport:
+          topic: "/novatel/imu"
+          msg_type: "sensor_msgs/msg/Imu"
+        frequency: 100.0
+        gravity_magnitude: 9.80665
+        gravity_direction: up
+        frame_convention: "flu"

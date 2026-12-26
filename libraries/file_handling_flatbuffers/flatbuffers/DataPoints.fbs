@@ -1,0 +1,23 @@
+include "LinearAlgebra.fbs";
+
+namespace file_handling.fbs;
+
+// Mirrors PointMatcher::DataPoints::Label.
+table Label {
+  text:string (id: 0);
+  span:uint32 (id: 1);
+}
+
+// FlatBuffers representation of PointMatcher::DataPoints.
+table DataPoints {
+  // Point coordinates
+  features:MatrixF32 (id: 0);
+  feature_labels:[Label] (id: 1);
+
+  // Point descriptors; may be empty.
+  descriptors:MatrixF32 (id: 2);
+  descriptor_labels:[Label] (id: 3);
+
+  // Optional field; present only for organized clouds.
+  index_grid:MatrixI64 (id: 4);
+}

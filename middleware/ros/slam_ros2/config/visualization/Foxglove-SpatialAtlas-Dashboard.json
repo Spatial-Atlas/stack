@@ -1,0 +1,495 @@
+{
+  "configById": {
+    "Plot!mp9lhk": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/trajectory/T_map_robot.pose.position.x",
+          "enabled": true,
+          "color": "#4e98e2",
+          "id": "f373629c-3c5e-47ae-86e4-b57625a24e96",
+          "label": "SLAM x"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/trajectory/T_map_robot.pose.position.y",
+          "enabled": true,
+          "color": "#f5774d",
+          "id": "73516298-7779-4c28-8a30-e529ecded05a",
+          "label": "SLAM y"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/trajectory/T_map_robot.pose.position.z",
+          "enabled": true,
+          "color": "#f7df71",
+          "id": "8c4beba2-f6cd-4bd5-bcfe-4590392077f1",
+          "label": "SLAM z"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/trajectory_fuser/trajectory/T_enu_robot.pose.position.x",
+          "enabled": true,
+          "color": "#5cd6a9",
+          "id": "4ba154c9-c463-4067-bf64-1badbae80a0b",
+          "label": "Fusion x",
+          "showLine": true
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/trajectory_fuser/trajectory/T_enu_robot.pose.position.y",
+          "enabled": true,
+          "color": "#61cbff",
+          "id": "af238ede-68a3-4e9a-a28e-0333133b468b",
+          "label": "Fusion y"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/trajectory_fuser/trajectory/T_enu_robot.pose.position.z",
+          "enabled": true,
+          "color": "#a395e2",
+          "id": "bea6b234-8bb9-46c6-bdb3-0cb06c48d52d",
+          "label": "Fusion z"
+        }
+      ],
+      "foxglovePanelTitle": "Position",
+      "showLegend": true
+    },
+    "Plot!4d4ni4d": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/trajectory/T_map_robot/rpy.roll",
+          "enabled": true,
+          "color": "#4e98e2",
+          "id": "f373629c-3c5e-47ae-86e4-b57625a24e96",
+          "label": "SLAM roll"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/trajectory/T_map_robot/rpy.pitch",
+          "enabled": true,
+          "color": "#f5774d",
+          "id": "73516298-7779-4c28-8a30-e529ecded05a",
+          "label": "SLAM pitch"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/trajectory/T_map_robot/rpy.yaw",
+          "enabled": true,
+          "color": "#f7df71",
+          "id": "8c4beba2-f6cd-4bd5-bcfe-4590392077f1",
+          "label": "SLAM yaw"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/trajectory_fuser/trajectory/T_enu_robot.pose.position.x",
+          "enabled": true,
+          "color": "#5cd6a9",
+          "id": "4ba154c9-c463-4067-bf64-1badbae80a0b",
+          "label": "Fusion roll"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/trajectory_fuser/trajectory/T_enu_robot.pose.position.y",
+          "enabled": true,
+          "color": "#61cbff",
+          "id": "af238ede-68a3-4e9a-a28e-0333133b468b",
+          "label": "Fusion pitch"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/trajectory_fuser/trajectory/T_enu_robot.pose.position.z",
+          "enabled": true,
+          "color": "#a395e2",
+          "id": "bea6b234-8bb9-46c6-bdb3-0cb06c48d52d",
+          "label": "Fusion yaw"
+        }
+      ],
+      "foxglovePanelTitle": "Orientation"
+    },
+    "Plot!1g1hqe8": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/latency/aggregate.values.process_point_cloud",
+          "enabled": true,
+          "color": "#4e98e2",
+          "id": "a16777df-7f8b-4db3-9803-6c4dda4ed34f",
+          "label": "Process point cloud"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/latency/aggregate.values.point_cloud_filtering",
+          "enabled": true,
+          "color": "#f5774d",
+          "id": "8dc13266-f824-42f4-800a-5b4ebdc7ae09",
+          "label": "Filter point cloud"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/latency/aggregate.values.localization",
+          "enabled": true,
+          "color": "#f7df71",
+          "id": "bedd02c8-47e0-4f29-90ca-d35cc9c96fc6",
+          "label": "Localization"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/latency/aggregate.values.mapping",
+          "enabled": true,
+          "color": "#5cd6a9",
+          "id": "c6d60cc7-cac0-4cb0-9082-13005941585c",
+          "label": "Mapping"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/latency/aggregate.values.process_imu",
+          "enabled": false,
+          "color": "#a395e2",
+          "id": "596a8b18-11bb-4e5e-951b-fa4d4ecc5963",
+          "label": "Process IMU"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/latency/aggregate.values.callback_imu",
+          "enabled": false,
+          "color": "#cad660",
+          "id": "f40f8aac-1e2f-4c06-acdd-746fcc8a3dbb",
+          "label": "Callback - IMU"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/latency/aggregate.values.callback_point_cloud",
+          "enabled": false,
+          "color": "#4e98e2",
+          "id": "ac12a370-aff9-4565-97f6-ea16a04f1158",
+          "label": "Callback - Point cloud"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/slam/latency/aggregate.values.point_cloud_deskewing",
+          "enabled": false,
+          "color": "#61cbff",
+          "id": "46a98cfe-1898-4b36-a42e-6c4de759c075",
+          "label": "De-skew point cloud"
+        }
+      ],
+      "showLegend": true,
+      "foxglovePanelTitle": "SLAM (ms)",
+      "legendDisplay": "top",
+      "showPlotValuesInLegend": false,
+      "sidebarDimension": 119
+    },
+    "Plot!25aucco": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/trajectory_fuser/latency/aggregate.values.process_dual_gnss",
+          "enabled": true,
+          "color": "#4e98e2",
+          "id": "a16777df-7f8b-4db3-9803-6c4dda4ed34f",
+          "label": "Process dual GNSS"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/trajectory_fuser/latency/aggregate.values.process_imu",
+          "enabled": true,
+          "color": "#f5774d",
+          "id": "8dc13266-f824-42f4-800a-5b4ebdc7ae09",
+          "label": "Process IMU"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/trajectory_fuser/latency/aggregate.values.estimate_T_enu_map",
+          "enabled": true,
+          "color": "#f7df71",
+          "id": "bedd02c8-47e0-4f29-90ca-d35cc9c96fc6",
+          "label": "Estimate T_enu_map"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/trajectory_fuser/latency/aggregate.values.process_slam_estimate",
+          "enabled": true,
+          "color": "#5cd6a9",
+          "id": "c6d60cc7-cac0-4cb0-9082-13005941585c",
+          "label": "Process SLAM T_map_robot"
+        }
+      ],
+      "foxglovePanelTitle": "Trajectory Fusion (ms)",
+      "legendDisplay": "top",
+      "showLegend": true,
+      "sidebarDimension": 116
+    },
+    "TransformTree!4byihth": {},
+    "NodePlayground!3ictdf6": {
+      "selectedNodeId": "75bec089-f7c3-49df-ad6e-76a617456138"
+    },
+    "3D!18i6zy7": {
+      "layers": {
+        "845139cb-26bc-40b3-8161-8ab60af4baf5": {
+          "visible": false,
+          "frameLocked": true,
+          "label": "Grid",
+          "instanceId": "845139cb-26bc-40b3-8161-8ab60af4baf5",
+          "layerId": "foxglove.Grid",
+          "size": 10,
+          "divisions": 10,
+          "lineWidth": 1,
+          "color": "#248eff",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "order": 1
+        },
+        "ad83deba-fbd7-40f8-8659-8c75d64a6de8": {
+          "visible": false,
+          "serverConfig": "satellite",
+          "label": "Map",
+          "instanceId": "ad83deba-fbd7-40f8-8659-8c75d64a6de8",
+          "layerId": "foxglove.TiledMap",
+          "opacity": 1,
+          "zPosition": 0,
+          "drawBehind": true,
+          "order": 2
+        }
+      },
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 51.71485543369975,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 89.99999999999997,
+        "fovy": 60,
+        "near": 0.5,
+        "far": 500,
+        "logDepth": false
+      },
+      "followMode": "follow-heading",
+      "followTf": "base",
+      "fixedFrame": "map",
+      "scene": {
+        "backgroundColor": "0000",
+        "syncCamera": false
+      },
+      "transforms": {},
+      "topics": {
+        "/dense_mapper/map_point_cloud": {
+          "visible": false,
+          "colorField": "z",
+          "colorMode": "colormap",
+          "colorMap": "turbo",
+          "pointSize": 1,
+          "explicitAlpha": 0.3,
+          "pointShape": "circle"
+        },
+        "/slam/sensors/registered_point_cloud": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "flat",
+          "colorMap": "rainbow",
+          "flatColor": "#ffffffff"
+        },
+        "/slam/trajectory/T_map_robot": {
+          "visible": true
+        },
+        "/trajectory_fuser/trajectory/T_enu_robot": {
+          "visible": true
+        },
+        "/slam/trajectory/path_T_map_robot": {
+          "visible": false,
+          "gradient": [
+            "#6bfffcff",
+            "#ff3b6880"
+          ],
+          "type": "axis"
+        },
+        "/trajectory_fuser/trajectory/path_T_enu_robot": {
+          "visible": false,
+          "lineWidth": 0.225,
+          "type": "axis"
+        },
+        "/slam/map/axis_aligned_bounding_box_array": {
+          "visible": false
+        },
+        "/slam/map/axis_aligned_bounding_box": {
+          "visible": true
+        },
+        "/slam/sensors/filtered_point_cloud": {
+          "visible": false,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        }
+      },
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "imageMode": {},
+      "synchronize": false
+    },
+    "map!1ek2o4d": {
+      "zoomLevel": 18,
+      "customTileUrl": "",
+      "disabledTopics": [],
+      "followTopic": "/trajectory_fuser/trajectory/T_lla_robot",
+      "followFrame": "",
+      "layer": "map",
+      "topicColors": {
+        "/fixposition/gnss1": "#da00f9",
+        "/fixposition/gnss2": "#f5774d",
+        "/trajectory_fuser/trajectory/T_lla_robot": "#1605f3"
+      },
+      "maxNativeZoom": 18,
+      "topicConfig": {
+        "/fixposition/gnss1": {
+          "historyMode": "last-n-seconds",
+          "pointSize": 7,
+          "pointDisplayMode": "dot",
+          "timeWindowSeconds": 30
+        },
+        "/fixposition/gnss2": {
+          "historyMode": "last-n-seconds",
+          "pointSize": 7,
+          "pointDisplayMode": "dot",
+          "timeWindowSeconds": 30
+        },
+        "/trajectory_fuser/trajectory/T_lla_robot": {
+          "historyMode": "previous",
+          "pointSize": 3,
+          "pointDisplayMode": "pin",
+          "timeWindowSeconds": 30
+        },
+        "/fixposition/odometry_llh": {
+          "historyMode": "none",
+          "pointSize": 6,
+          "pointDisplayMode": "diamond"
+        }
+      },
+      "layers": []
+    },
+    "Tab!1f6xvxp": {
+      "activeTabIdx": 1,
+      "tabs": [
+        {
+          "title": "Traj. estimates",
+          "layout": {
+            "first": "Plot!mp9lhk",
+            "second": "Plot!4d4ni4d",
+            "direction": "column"
+          }
+        },
+        {
+          "title": "Latency",
+          "layout": {
+            "first": "Plot!1g1hqe8",
+            "second": "Plot!25aucco",
+            "direction": "column"
+          }
+        },
+        {
+          "title": "Transform Tree",
+          "layout": "TransformTree!4byihth"
+        },
+        {
+          "title": "Scripts",
+          "layout": "NodePlayground!3ictdf6"
+        }
+      ]
+    },
+    "StateTransitions!1jnsa78": {
+      "paths": [
+        {
+          "value": "/slam/execution_stage.data.value",
+          "timestampMethod": "receiveTime",
+          "customStates": {
+            "type": "discrete",
+            "states": []
+          },
+          "label": "Execution stage"
+        },
+        {
+          "value": "/slam/operation_mode.data.value",
+          "timestampMethod": "receiveTime",
+          "customStates": {
+            "type": "discrete",
+            "states": []
+          },
+          "label": "Operation mode"
+        }
+      ],
+      "isSynced": true,
+      "xAxisLabel": "Time",
+      "showPoints": false,
+      "timeWindowMode": "automatic"
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {
+    "8f5dc3bf-fd22-4bd8-801a-98570426ee2b": {
+      "sourceCode": "import { Input } from \"./types.ts\";\n\n/**\n * Foxglove User Script:\n * - Input: geometry_msgs/PoseStamped topic\n * - Output: roll/pitch/yaw (radians)\n *\n * Update INPUT_TOPIC to the PoseStamped topic you want to convert.\n */\nexport const inputs = [\"/slam/trajectory/T_map_robot\"];\nexport const output = \"/slam/trajectory/T_map_robot/rpy\";\n\ntype Output = {\n  header: {\n    stamp: { sec: number; nsec: number };\n    frame_id: string;\n  };\n  roll: number;\n  pitch: number;\n  yaw: number;\n};\n\nexport default function script(event: Input<\"/slam/trajectory/T_map_robot\">): Output {\n  const q = event.message.pose.orientation;\n\n  // Roll (x-axis rotation)\n  const sinrCosp = 2.0 * (q.w * q.x + q.y * q.z);\n  const cosrCosp = 1.0 - 2.0 * (q.x * q.x + q.y * q.y);\n  const roll = Math.atan2(sinrCosp, cosrCosp);\n\n  // Pitch (y-axis rotation)\n  const sinp = 2.0 * (q.w * q.y - q.z * q.x);\n  const clampedSinp = Math.max(-1.0, Math.min(1.0, sinp));\n  const pitch = Math.asin(clampedSinp);\n\n  // Yaw (z-axis rotation)\n  const sinyCosp = 2.0 * (q.w * q.z + q.x * q.y);\n  const cosyCosp = 1.0 - 2.0 * (q.y * q.y + q.z * q.z);\n  const yaw = Math.atan2(sinyCosp, cosyCosp);\n\n  return {\n    header: event.message.header,\n    roll,\n    pitch,\n    yaw,\n  };\n}\n",
+      "name": "EulerAngles-T_map_robot"
+    },
+    "2cf4bbd3-356e-4187-b405-3c994004f80f": {
+      "sourceCode": "import { Input } from \"./types.ts\";\n\n/**\n * Foxglove User Script:\n * - Input: geometry_msgs/PoseStamped topic\n * - Output: roll/pitch/yaw (radians)\n *\n * Update INPUT_TOPIC to the PoseStamped topic you want to convert.\n */\nexport const inputs = [\"/trajectory_fuser/trajectory/T_enu_robot\"];\nexport const output = \"/trajectory_fuser/trajectory/T_enu_robot/rpy\";\n\ntype Output = {\n  header: {\n    stamp: { sec: number; nsec: number };\n    frame_id: string;\n  };\n  roll: number;\n  pitch: number;\n  yaw: number;\n};\n\nexport default function script(event: Input<\"/trajectory_fuser/trajectory/T_enu_robot\">): Output {\n  const q = event.message.pose.orientation;\n\n  // Roll (x-axis rotation)\n  const sinrCosp = 2.0 * (q.w * q.x + q.y * q.z);\n  const cosrCosp = 1.0 - 2.0 * (q.x * q.x + q.y * q.y);\n  const roll = Math.atan2(sinrCosp, cosrCosp);\n\n  // Pitch (y-axis rotation)\n  const sinp = 2.0 * (q.w * q.y - q.z * q.x);\n  const clampedSinp = Math.max(-1.0, Math.min(1.0, sinp));\n  const pitch = Math.asin(clampedSinp);\n\n  // Yaw (z-axis rotation)\n  const sinyCosp = 2.0 * (q.w * q.z + q.x * q.y);\n  const cosyCosp = 1.0 - 2.0 * (q.y * q.y + q.z * q.z);\n  const yaw = Math.atan2(sinyCosp, cosyCosp);\n\n  return {\n    header: event.message.header,\n    roll,\n    pitch,\n    yaw,\n  };\n}\n",
+      "name": "EulerAngles-T_enu_robot"
+    },
+    "75bec089-f7c3-49df-ad6e-76a617456138": {
+      "sourceCode": "/**\n * Foxglove User Script:\n * - Input: logging_ros2_msgs/msg/LatencyAggregate\n * - Output: flattened latency values under `values.<event_identifier>`\n *\n * Edit the input topic string below to match your stream.\n */\nexport const inputs = [\"/slam/latency/active_estimation\"];\nexport const output = \"/slam/latency/aggregate\";\n\n\ntype LatencyEvent = {\n  identifier?: string;\n  value_ms?: number;\n};\n\ntype LatencyAggregateMessage = {\n  stamp?: {\n    sec?: number;\n    nsec?: number;\n    nanosec?: number;\n  };\n  identifier?: string;\n  events?: LatencyEvent[];\n};\n\ntype ScriptEvent = {\n  message?: LatencyAggregateMessage;\n};\n\ntype OutputMessage = {\n  stamp: {\n    sec: number;\n    nsec: number;\n  };\n  identifier: string;\n  values: {\n    [key: string]: number;\n  };\n};\n\nfunction sanitizeIdentifier(identifier: unknown): string {\n  const value = typeof identifier === \"string\" ? identifier : \"unknown\";\n  const sanitized = value.replace(/[^a-zA-Z0-9_]/g, \"_\");\n  return sanitized.length > 0 ? sanitized : \"unknown\";\n}\n\nexport default function script(event: ScriptEvent): OutputMessage {\n  const message = event.message ?? {};\n  const stamp = message.stamp ?? {};\n\n  const stampSec = typeof stamp.sec === \"number\" ? stamp.sec : 0;\n  const stampNsec =\n    typeof stamp.nsec === \"number\"\n      ? stamp.nsec\n      : typeof stamp.nanosec === \"number\"\n        ? stamp.nanosec\n        : 0;\n\n  const values: { [key: string]: number } = {};\n  const events = Array.isArray(message.events) ? message.events : [];\n\n  for (const latencyEvent of events) {\n    if (!latencyEvent || typeof latencyEvent.value_ms !== \"number\") {\n      continue;\n    }\n    const key = sanitizeIdentifier(latencyEvent.identifier);\n    values[key] = latencyEvent.value_ms;\n  }\n\n  return {\n    stamp: {\n      sec: stampSec,\n      nsec: stampNsec,\n    },\n    identifier: typeof message.identifier === \"string\" ? message.identifier : \"\",\n    values,\n  };\n}\n",
+      "name": "Latency-SLAM"
+    },
+    "e533c07a-3828-4ef6-b4b6-17077e484b7a": {
+      "sourceCode": "/**\n * Foxglove User Script:\n * - Input: logging_ros2_msgs/msg/LatencyAggregate\n * - Output: flattened latency values under `values.<event_identifier>`\n *\n * Edit the input topic string below to match your stream.\n */\nexport const inputs = [\"/trajectory_fuser/latency/active_estimation\"];\nexport const output = \"/trajectory_fuser/latency/aggregate\";\n\n\ntype LatencyEvent = {\n  identifier?: string;\n  value_ms?: number;\n};\n\ntype LatencyAggregateMessage = {\n  stamp?: {\n    sec?: number;\n    nsec?: number;\n    nanosec?: number;\n  };\n  identifier?: string;\n  events?: LatencyEvent[];\n};\n\ntype ScriptEvent = {\n  message?: LatencyAggregateMessage;\n};\n\ntype OutputMessage = {\n  stamp: {\n    sec: number;\n    nsec: number;\n  };\n  identifier: string;\n  values: {\n    [key: string]: number;\n  };\n};\n\nfunction sanitizeIdentifier(identifier: unknown): string {\n  const value = typeof identifier === \"string\" ? identifier : \"unknown\";\n  const sanitized = value.replace(/[^a-zA-Z0-9_]/g, \"_\");\n  return sanitized.length > 0 ? sanitized : \"unknown\";\n}\n\nexport default function script(event: ScriptEvent): OutputMessage {\n  const message = event.message ?? {};\n  const stamp = message.stamp ?? {};\n\n  const stampSec = typeof stamp.sec === \"number\" ? stamp.sec : 0;\n  const stampNsec =\n    typeof stamp.nsec === \"number\"\n      ? stamp.nsec\n      : typeof stamp.nanosec === \"number\"\n        ? stamp.nanosec\n        : 0;\n\n  const values: { [key: string]: number } = {};\n  const events = Array.isArray(message.events) ? message.events : [];\n\n  for (const latencyEvent of events) {\n    if (!latencyEvent || typeof latencyEvent.value_ms !== \"number\") {\n      continue;\n    }\n    const key = sanitizeIdentifier(latencyEvent.identifier);\n    values[key] = latencyEvent.value_ms;\n  }\n\n  return {\n    stamp: {\n      sec: stampSec,\n      nsec: stampNsec,\n    },\n    identifier: typeof message.identifier === \"string\" ? message.identifier : \"\",\n    values,\n  };\n}\n",
+      "name": "Latency-TrajectoryFusion"
+    }
+  },
+  "playbackConfig": {
+    "speed": 1
+  },
+  "drawerConfig": {
+    "tracks": []
+  },
+  "layout": {
+    "first": {
+      "first": "3D!18i6zy7",
+      "second": "map!1ek2o4d",
+      "direction": "column"
+    },
+    "second": {
+      "first": "Tab!1f6xvxp",
+      "second": "StateTransitions!1jnsa78",
+      "direction": "column",
+      "splitPercentage": 70.31772980839195
+    },
+    "direction": "row",
+    "splitPercentage": 64.46105651764309
+  }
+}

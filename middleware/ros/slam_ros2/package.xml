@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='utf-8'?>
+<package format="3">
+  <name>slam_ros2</name>
+  <version>0.1.0</version>
+  <description>ROS2 interface for SLAM</description>
+  <author email="yoshua@spatial-atlas.com">Yoshua Nava</author>
+  <maintainer email="yoshua@spatial-atlas.com">Yoshua Nava</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>file_handling_ros2_msgs</depend>
+  <depend>geodetic_ros2_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>gps_msgs</depend>
+  <depend>kinematics_ros2_msgs</depend>
+  <depend>logging_ros2_msgs</depend>
+  <depend>message_filters</depend>
+  <depend>nav_msgs</depend>
+  <depend>pointmatcher_ros2</depend>
+  <depend>rosgraph_msgs</depend>
+  <depend>rosbag2</depend>
+  <depend>rosbag2_storage_mcap</depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>slam_ros2_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>tf2_ros</depend>
+  <depend>visualization_msgs</depend>
+  <depend>yaml_cpp_vendor</depend>
+
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-networkx</exec_depend>
+  <exec_depend>python3-scipy</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+  <test_depend>gtest</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

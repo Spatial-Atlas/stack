@@ -1,0 +1,10 @@
+slam:
+  ros__parameters:
+    coordinate_frames:
+      inertial:
+        map: "map"
+        odometry: "odom"
+      robot:
+        imu: "imu_link"
+        lidar: "lidar_link"
+        robot: "base_link"

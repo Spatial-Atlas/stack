@@ -1,0 +1,10 @@
+<library path="visualization_utils_ros2">
+  <class
+    name="visualization_utils_ros2/PointCloudDisplay"
+    type="visualization_utils_ros2::PointCloudDisplay"
+    base_class_type="rviz_common::Display">
+    <description>
+      Visualize sensor_msgs/PointCloud2 and optionally draw per-point normal vectors.
+    </description>
+  </class>
+</library>

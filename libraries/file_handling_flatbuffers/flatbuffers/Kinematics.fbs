@@ -1,0 +1,10 @@
+include "LinearAlgebra.fbs";
+
+namespace file_handling.fbs;
+
+table TransformSe3F32 {
+  parent_frame_id:string (id: 0);
+  child_frame_id:string (id: 1);
+  translation:Vector3F32 (id: 2);
+  rotation:QuaternionF32 (id: 3);
+}

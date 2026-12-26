@@ -1,0 +1,67 @@
+<launch>
+  <!-- Arguments -->
+  <arg name="sensor_configuration" description="Name of the sensor configuration (without .yaml)" />
+  <arg name="use_sim_time" default="false" description="Whether to use simulation time" />
+
+  <arg name="param_file"
+    default="$(find-pkg-share slam_ros2)/config/parameters.yaml"
+    description="Path to the parameter file to be loaded" />
+
+  <arg name="filters_config_file"
+    default="$(find-pkg-share slam_ros2)/config/icp/active_estimation_filters.yaml"/>
+
+  <arg name="sensor_configurations_file"
+    default="$(find-pkg-share slam_ros2)/config/sensor_configurations/$(var sensor_configuration).yaml"
+    description="Path to the sensor configuration file to be loaded" />
+
+  <!-- Launch SLAM node -->
+  <node name="slam" exec="slam_node" pkg="slam_ros2"
+    output="screen">
+
+    <!-- Load YAML parameter files -->
+    <param from="$(var param_file)" />
+    <param from="$(var sensor_configurations_file)" />
+
+    <!-- Inline parameters -->
+    <param name="coordinate_frames.transforms_file" value="$(var sensor_configurations_file)" />
+    <param name="point_cloud_inertial_localization.filters_config_file_path" value="$(var filters_config_file)" />
+  </node>
+
+  <!-- Launch trajectory fusion node -->
+  <node name="trajectory_fuser" exec="trajectory_fusion_node" pkg="slam_ros2"
+    output="screen">
+
+    <!-- Load YAML parameter files -->
+    <param from="$(var param_file)" />
+    <param from="$(var sensor_configurations_file)" />
+
+    <!-- Inline parameters -->
+    <param name="coordinate_frames.transforms_file" value="$(var sensor_configurations_file)" />
+  </node>
+
+  <!-- Launch orchestrator node -->
+  <node name="orchestrator" exec="orchestrator_node" pkg="slam_ros2"
+    output="screen">
+
+    <!-- Load YAML parameter files -->
+    <param from="$(var param_file)" />
+    <param from="$(var sensor_configurations_file)" />
+
+    <!-- Inline parameters -->
+    <param name="use_sim_time" value="$(var use_sim_time)" />
+    <param name="coordinate_frames.transforms_file" value="$(var sensor_configurations_file)" />
+  </node>
+
+  <!-- Launch transform broadcaster node -->
+  <node name="transform_broadcaster" exec="transform_broadcaster_node" pkg="slam_ros2"
+    output="screen">
+
+    <!-- Load YAML parameter files -->
+    <param from="$(var param_file)" />
+    <param from="$(var sensor_configurations_file)" />
+
+    <!-- Inline parameters -->
+    <param name="coordinate_frames.transforms_file" value="$(var sensor_configurations_file)" />
+  </node>
+
+</launch>

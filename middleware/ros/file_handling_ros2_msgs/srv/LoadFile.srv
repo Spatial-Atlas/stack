@@ -1,0 +1,6 @@
+string file_path
+---
+bool success
+string message
+
+file_handling_ros2_msgs/FileErrorDescriptor file_error

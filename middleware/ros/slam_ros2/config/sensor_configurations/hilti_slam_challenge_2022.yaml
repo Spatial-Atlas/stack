@@ -1,0 +1,72 @@
+/**:
+  ros__parameters:
+    coordinate_frames:
+      robot:
+        imu: "imu_sensor_frame"
+        lidar: "PandarXT-32"
+        base: "tip"
+        estimation: "robot"
+      inertial:
+        odometry: "odom"
+        map: "map"
+    transforms:
+      T_base_lidar:
+        rotation:
+          [
+            0.000000000, -1.000000000, 0.000000000,
+            1.000000000, 0.000000000, 0.000000000,
+            0.000000000, 0.000000000, 1.000000000,
+          ]
+        translation: [-0.060, 0.000, 0.141]
+      T_base_imu:
+        rotation:
+          [
+            1.000000000, 0.000000000, 0.000000000,
+            0.000000000, -1.000000000, 0.000000000,
+            0.000000000, 0.000000000, -1.000000000,
+          ]
+        translation: [-0.059, -0.009, 0.196]
+      T_base_estimation:
+        rotation:
+          [
+            1.000000000, 0.000000000, 0.000000000,
+            0.000000000, 1.000000000, 0.000000000,
+            0.000000000, 0.000000000, 1.000000000,
+          ]
+        translation: [0.000000000, 0.000000000, 0.000000000]
+    sensors:
+      lidar:
+        transport:
+          topic: "/hesai/pandar"
+          msg_type: "sensor_msgs/msg/PointCloud2"
+        point_timestamp_type: "seconds"
+        cummulative_timestamp_type: "start_spin"
+        deskew_anchor: "start"
+        frequency: 10.0
+      imu:
+        transport:
+          topic: "/alphasense/imu"
+          msg_type: "sensor_msgs/msg/Imu"
+        frequency: 100.0
+        gravity_magnitude: 9.80665
+        gravity_direction: down
+        frame_convention: "flu"
+    factor_graph:
+      imu_accelerometer_noise_density: 0.0137
+      imu_gyroscope_noise_density: 0.035
+      imu_accelerometer_bias_random_walk_sigma: 0.00001
+      imu_gyroscope_bias_random_walk_sigma: 1e-7
+      imu_integration_sigma: 1e-4
+      imu_tilt_factory_filter_sigma_radians: 0.15
+slam:
+  ros__parameters:
+    initial_guess_search:
+      search_method: "IdentityTransformWithTiltFromImu"
+    point_cloud_inertial_localization:
+      max_translation_delta_to_previous_meters: 2.0
+      max_rotation_delta_to_previous_rad: 0.5
+    point_cloud_deskewing:
+      enabled: true
+      anchor_time: "start_scan"
+      # Duplicated with sensor parameters
+      time_descriptor_name: "timestamp"

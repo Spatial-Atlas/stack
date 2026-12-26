@@ -1,0 +1,4 @@
+slam_ros2_msgs/FusionAnchoringMode desired_fusion_anchoring_mode
+---
+bool success
+string message

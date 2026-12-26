@@ -1,0 +1,4 @@
+slam_ros2_msgs/GeodeticAnchor geodetic_anchor
+---
+bool success
+string message

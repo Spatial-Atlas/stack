@@ -1,0 +1,42 @@
+include "LinearAlgebra.fbs";
+include "Time.fbs";
+include "Kinematics.fbs";
+
+namespace file_handling.fbs;
+
+enum UtmHemisphere:uint8 {
+  North = 0,
+  South = 1
+}
+
+table GnssLlaPosition {
+  latitude_deg:double (id: 0);
+  longitude_deg:double (id: 1);
+  altitude_m:double (id: 2);
+}
+
+table UtmPosition {
+  zone:int32 (id: 0);
+  hemisphere:UtmHemisphere = North (id: 1);
+  easting_m:double (id: 2);
+  northing_m:double (id: 3);
+  altitude_m:double (id: 4);
+}
+
+table UtmPose {
+  utm_position:UtmPosition (id: 0);
+  orientation:QuaternionF64 (id: 1);
+}
+
+table GeodeticFrameMetadata {
+  stamp:TimePoint (id: 0);
+  t_lla_enu:GnssLlaPosition (id: 1);
+  crs:string (id: 2);
+  datum:string (id: 3);
+  vertical_datum:string (id: 4);
+}
+
+table GeodeticAnchor {
+  geodetic_frame_metadata:GeodeticFrameMetadata (id: 0);
+  transform_enu_map:TransformSe3F32 (id: 1);
+}

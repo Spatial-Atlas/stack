@@ -1,0 +1,17 @@
+include "Time.fbs";
+include "Geodetics.fbs";
+include "Kinematics.fbs";
+include "DataPoints.fbs";
+
+namespace file_handling.fbs;
+
+// FlatBuffers representation of a SLAM map snapshot.
+table TempMap {
+  stamp:TimePoint (id: 0);
+  geodetic_anchor:GeodeticAnchor (id: 1);
+  point_cloud:DataPoints (id: 2);
+}
+
+root_type TempMap;
+file_identifier "TMAP";
+file_extension "tmap";

@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<package format="3">
+  <name>visualization_utils_ros2</name>
+  <version>0.1.0</version>
+  <description>Custom RViz plugins.</description>
+  <author email="yoshua@spatial-atlas.com">Yoshua Nava</author>
+  <maintainer email="yoshua@spatial-atlas.com">Yoshua Nava</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <build_depend>qtbase5-dev</build_depend>
+
+  <depend>pluginlib</depend>
+  <depend>rclcpp</depend>
+  <depend>rviz_common</depend>
+  <depend>rviz_rendering</depend>
+  <depend>sensor_msgs</depend>
+
+  <exec_depend>libqt5-widgets</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+    <rviz plugin="${prefix}/plugin_description.xml" />
+  </export>
+</package>

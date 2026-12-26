@@ -1,0 +1,9 @@
+builtin_interfaces/Time stamp
+string parent_frame_id
+string child_frame_id
+geometry_msgs/Vector3 position
+geometry_msgs/Quaternion orientation
+geometry_msgs/Vector3 linear_velocity
+geometry_msgs/Vector3 angular_velocity
+geometry_msgs/Vector3 accelerometer_bias
+geometry_msgs/Vector3 gyroscope_bias

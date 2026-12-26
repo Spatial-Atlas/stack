@@ -1,0 +1,41 @@
+namespace file_handling.fbs;
+
+table Vector3F32 {
+  x:float (id: 0);
+  y:float (id: 1);
+  z:float (id: 2);
+}
+
+table Vector3F64 {
+  x:double (id: 0);
+  y:double (id: 1);
+  z:double (id: 2);
+}
+
+table QuaternionF32 {
+  w:float (id: 0);
+  x:float (id: 1);
+  y:float (id: 2);
+  z:float (id: 3);
+}
+
+table QuaternionF64 {
+  w:double (id: 0);
+  x:double (id: 1);
+  y:double (id: 2);
+  z:double (id: 3);
+}
+
+// Dense row-major matrix of float values.
+table MatrixF32 {
+  rows:long (id: 0);
+  cols:long (id: 1);
+  values:[float] (id: 2);
+}
+
+// Dense row-major matrix of int64 values.
+table MatrixI64 {
+  rows:long (id: 0);
+  cols:long (id: 1);
+  values:[long] (id: 2);
+}

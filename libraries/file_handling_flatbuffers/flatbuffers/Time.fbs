@@ -1,0 +1,5 @@
+namespace file_handling.fbs;
+
+table TimePoint {
+  time_since_epoch_ns:long (id: 0);
+}

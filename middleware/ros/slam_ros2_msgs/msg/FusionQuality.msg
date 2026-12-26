@@ -1,0 +1,6 @@
+uint8 OK=0
+uint8 DEGRADED_SMALL_JUMP=1
+uint8 ERROR_DIVERGED=2
+uint8 RECOVERY_JUMP=3
+
+uint8 value
