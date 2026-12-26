@@ -45,6 +45,54 @@ download_release() {
         || fail 'Checksum verification failed.'
 }
 
+warn_duplicate_installations() (
+    # Cargo's installation can remain even when its bin directory is off PATH.
+    cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
+    remaining_path=$PATH
+    case ":$remaining_path:" in
+        *":$cargo_bin:"*) ;;
+        *) remaining_path="$remaining_path:$cargo_bin" ;;
+    esac
+
+    # Iterate through each directory in the PATH to find potential conflicting installations.
+    excluded_binary=${1:-}
+    seen_paths=':'
+    found_installation=false
+    while :; do
+        path_dir=${remaining_path%%:*}
+        candidate=${path_dir:-.}/sa
+        case "$seen_paths" in
+            *":$candidate:"*) ;;
+            *)
+                seen_paths="$seen_paths$candidate:"
+                if [ -f "$candidate" ] && [ -x "$candidate" ] && [ "$candidate" != "$excluded_binary" ]; then
+                    printf '\nWarning: another sa installation found at %s.\n' "$candidate" >&2
+                    found_installation=true
+                fi
+                ;;
+        esac
+        case "$remaining_path" in
+            *:*) remaining_path=${remaining_path#*:} ;;
+            *) break ;;
+        esac
+    done
+
+    # Warn the user if any other installations were found.
+    if [ -n "$excluded_binary" ]; then
+        active_sa=$(command -v sa) || active_sa=''
+        if [ -n "$active_sa" ] && [ "$active_sa" != "$excluded_binary" ]; then
+            printf '\nWarning: sa currently resolves to %s instead of %s.\n' "$active_sa" "$excluded_binary" >&2
+            printf 'Put %s first in PATH or remove the unwanted installation.\n' "${excluded_binary%/*}" >&2
+        fi
+    fi
+
+    # Provide guidance for removing conflicting installations if any were found.
+    if [ "$found_installation" = true ]; then
+        printf 'For a Cargo-managed installation, run: cargo uninstall sa\n' >&2
+        printf 'Other installations must be removed using their original installation method.\n' >&2
+    fi
+)
+
 install_release() {
     printf '[3/3] Checksum verified. Installing sa...\n'
 
@@ -62,20 +110,55 @@ install_release() {
         *":$install_dir:"*) ;;
         *) printf '\nAdd sa to your PATH for this shell:\n  export PATH="$HOME/.local/bin:$PATH"\n' ;;
     esac
+    warn_duplicate_installations "$install_dir/sa"
     printf '\nNext: run sa init to set up your workspace.\n'
 }
 
-# Identify the target platform
+install_cli() (
+    identify_target
+
+    tmp_dir=$(mktemp -d) || fail 'Cannot create a temporary directory.'
+    trap 'rm -rf "$tmp_dir"' EXIT
+    trap 'exit 1' HUP INT TERM
+
+    download_release
+    install_release
+)
+
+uninstall_cli() {
+    binary="$HOME/.local/bin/sa"
+    printf '[1/1] Removing Spatial Atlas CLI...\n'
+    if [ ! -e "$binary" ] && [ ! -L "$binary" ]; then
+        printf '\nSpatial Atlas CLI is not installed at %s.\n' "$binary"
+    else
+        rm "$binary" || fail "Cannot remove $binary."
+        printf '\n%sSpatial Atlas CLI uninstalled: %s%s\n' "$success_color" "$binary" "$stdout_reset"
+    fi
+    warn_duplicate_installations
+    printf '\nWorkspace files and shell settings have been left in place.\n'
+}
+
+print_help() {
+    cat <<'HELP'
+Install or uninstall the Spatial Atlas CLI.
+
+Usage: sh install.sh [OPTION]
+
+With no option, download and install the latest release to ~/.local/bin/sa.
+
+Options:
+  --uninstall  Remove ~/.local/bin/sa and warn about remaining installations.
+  -h, --help   Show this help and exit.
+
+Uninstallation preserves workspace files, shell settings, and Cargo installations.
+Remove a Cargo-managed installation with: cargo uninstall sa
+HELP
+}
+
 setup_colors
-identify_target
-
-# Create a temporary directory for downloading the release.
-tmp_dir=$(mktemp -d) || fail 'Cannot create a temporary directory.'
-trap 'rm -rf "$tmp_dir"' EXIT
-trap 'exit 1' HUP INT TERM
-
-# Download the release for the identified target.
-download_release
-
-# Install the downloaded release
-install_release
+case "$#:$*" in
+    0:) install_cli ;;
+    1:--uninstall) uninstall_cli ;;
+    1:--help|1:-h) print_help ;;
+    *) fail 'Invalid arguments. Run with --help or -h for available options.' ;;
+esac

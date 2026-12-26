@@ -35,7 +35,7 @@ git --version
 
 ### Init the development environment
 
-Run 
+Run
 
 ```sh
 sa init
@@ -46,7 +46,7 @@ To set up the workspace in a different location, use `sa init --workspace <path>
 
 ### Inspect the workspace configuration
 
-Run 
+Run
 
 ```sh
 sa env
@@ -57,9 +57,14 @@ to print the current configuration of the Spatial Atlas Workspace.
 
 ## Uninstallation
 
-From the monorepo root
+Using the script downloaded in the Installation step, run the following command
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Spatial-Atlas/stack/main/cli/uninstall.sh -o uninstall-sa.sh
-sh uninstall-sa.sh
+sh install-sa.sh --uninstall
 ```
+
+## Troubleshooting
+
+Installation and removal use the same check for other `sa` executables on `PATH` and in `${CARGO_HOME:-$HOME/.cargo}/bin`. Installation also reports when another executable takes precedence over `~/.local/bin/sa`. If this happens, put `~/.local/bin` first in `PATH` or remove the unwanted installation.
+
+`install.sh --uninstall` removes `~/.local/bin/sa` and warns about remaining executables on `PATH` or in `${CARGO_HOME:-$HOME/.cargo}/bin`. Cargo-managed installations are left in place; remove them with `cargo uninstall sa`.
