@@ -1,12 +1,12 @@
 use crate::config::{
-    self, BASH_SHORTCUTS, ENV_FILE, GITHUB_ORG, REGISTRY_HOST, REPOSITORIES, WORKSPACE_DIRECTORIES,
-    WORKSPACE_ENV_VAR, WORKSPACE_NAME, resolve_home_dir,
+    ENV_FILE, GITHUB_ORG, REPOSITORIES, WORKSPACE_DIRECTORIES, WORKSPACE_ENV_VAR, WORKSPACE_NAME,
 };
+use crate::workspace_utils::{self, resolve_home_dir};
 use anyhow::{Context, Result, ensure};
 use cliclack::{intro, outro};
 use std::{
     env, fs,
-    io::{Read, Write},
+    io::{Read, Seek, Write},
     os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -18,7 +18,7 @@ mod tests;
 /// Prepares development workspace on the host before the Dev Container starts.
 ///
 /// Checks Git and Docker, creates missing directories, clones missing repositories,
-/// verifies access to the container image manifest and exports the workspace path
+/// and exports the workspace path
 /// through a Bash file loaded by ~/.bashrc. Reruns preserve local edits.
 ///
 /// # Errors
@@ -35,11 +35,9 @@ pub(super) fn run(workspace: Option<PathBuf>) -> Result<()> {
     check_prerequisites()?;
     cliclack::log::success("Verified access to tools (Git and Docker CLI available)")?;
 
-    // Pass the manifest check separately so tests can run without Docker.
     prepare_workspace(
         &workspace_dir,
-        &config::build_github_org_ssh_url(),
-        inspect_manifest,
+        &workspace_utils::build_github_org_https_url(),
     )?;
 
     configure_bash(&home_dir, &workspace_dir).context("Cannot configure Bash")?;
@@ -52,25 +50,111 @@ pub(super) fn run(workspace: Option<PathBuf>) -> Result<()> {
     Ok(())
 }
 
-/// Export the workspace path and load shortcuts when the checkout is available.
+/// Check that both command-line tools run.
+fn check_prerequisites() -> Result<()> {
+    // Verify that Git and Docker are available before creating directories.
+    for tool in ["git", "docker"] {
+        let status = Command::new(tool)
+            .arg("--version")
+            .stdout(Stdio::null())
+            .status()
+            .with_context(|| format!("Cannot run {tool}. Check installation and PATH"))?;
+        ensure!(status.success(), "{tool} --version failed");
+    }
+    Ok(())
+}
+
+/// Prepare directories and checkouts.
+fn prepare_workspace(workspace_dir: &Path, organization_url: &str) -> Result<()> {
+    create_directories(workspace_dir)?;
+    cliclack::log::success("Verified workspace directories")?;
+    check_out_repositories(workspace_dir, organization_url)?;
+    cliclack::log::success("Verified Git repositories")?;
+    Ok(())
+}
+
+/// Update the generated environment file and its managed source line.
+fn configure_bash(home: &Path, workspace: &Path) -> Result<()> {
+    // Open the user's Bash configuration file for reading and writing, creating it if necessary.
+    let mut bashrc = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .mode(0o600)
+        .open(home.join(".bashrc"))?;
+
+    // Hold the lock while updating the managed source line.
+    bashrc.lock()?;
+    let mut contents = String::new();
+    bashrc.read_to_string(&mut contents)?;
+
+    // Remove any previously managed source lines from the Bash configuration.
+    let environment = render_bash_environment(workspace)?;
+    let env_file = workspace.join(ENV_FILE);
+
+    // A missing file is normal on first use. Propagate other read errors.
+    let existing = match fs::read(&env_file) {
+        Ok(bytes) => Some(bytes),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => return Err(error.into()),
+    };
+
+    // Determine if the environment file has changed compared to the existing one.
+    let changed = existing
+        .as_deref()
+        .is_some_and(|bytes| bytes != environment.as_bytes());
+    
+    // The marker identifies the line managed by sa across workspace changes.
+    let marker = " # spatial-atlas env";
+    let legacy_source = r#"source "$HOME/.config/spatial-atlas/env.bash""#;
+    let env_path = env_file.to_str().context("Environment path must be UTF-8")?;
+    let bash_source = format!("source '{}'{}", env_path.replace('\'', r"'\''"), marker);
+    let source_count = contents.lines().filter(|line| line.ends_with(marker)).count();
+    for warning in find_duplicates(&contents, source_count, workspace, changed) {
+        cliclack::log::warning(warning)?;
+    }
+
+    // Update the environment file if it is new or has changed.
+    if existing.is_none() || changed {
+        let config_dir = env_file.parent().context("Missing config directory")?;
+        fs::create_dir_all(config_dir)?;
+
+        // Replace the file atomically so a new shell always reads the complete script.
+        let mut file = tempfile::NamedTempFile::new_in(config_dir)?;
+        file.write_all(environment.as_bytes())?;
+        file.persist(env_file)?;
+    }
+
+    // Replace previously managed lines when the selected workspace changes.
+    let mut updated = String::new();
+    for line in contents.lines() {
+        if !line.ends_with(marker) && line.trim() != legacy_source {
+            updated.push_str(line);
+            updated.push('\n');
+        }
+    }
+    updated.push_str(&bash_source);
+    updated.push('\n');
+
+    // Write the updated Bash configuration if any changes were made.
+    if updated != contents {
+        bashrc.rewind()?;
+        bashrc.write_all(updated.as_bytes())?;
+        bashrc.set_len(updated.len() as u64)?;
+    }
+    Ok(())
+}
+
+/// Export the workspace path.
 /// Single quotes keep shell expansions in directory names literal.
 fn render_bash_environment(workspace: &Path) -> Result<String> {
     let path = workspace.to_str().context("Workspace path must be UTF-8")?;
     // For a literal apostrophe, close the quotes, escape it, then reopen them.
     let quoted = path.replace('\'', r"'\''");
-    let shortcuts = format!("${WORKSPACE_ENV_VAR}/{BASH_SHORTCUTS}");
-    Ok(format!(
-        r#"export {WORKSPACE_ENV_VAR}='{quoted}'
-if [[ -r "{shortcuts}" ]]; then
-    source "{shortcuts}"
-else
-    printf 'Warning: Cannot read Bash shortcuts at %s\n' "{shortcuts}" >&2
-fi
-"#
-    ))
+    Ok(format!("export {WORKSPACE_ENV_VAR}='{quoted}'\n"))
 }
 
-/// Use the absolute path from `--workspace` or default to `~/SpatialAtlas`.
+/// Use the absolute path from `--workspace` or default to `~/Spatial-Atlas`.
 fn resolve_workspace_dir(home: &Path, requested: Option<PathBuf>) -> Result<PathBuf> {
     // Each run selects its own path, even if a previous run wrote env.bash.
     let workspace = requested.unwrap_or_else(|| home.join(WORKSPACE_NAME));
@@ -87,7 +171,7 @@ fn find_duplicates(
 ) -> Vec<String> {
     let mut warnings = Vec::new();
     if source_count > 1 {
-        warnings.push(format!("~/.bashrc loads ~/{ENV_FILE} more than once"));
+        warnings.push("~/.bashrc loads the workspace environment more than once".to_string());
     }
     // Recognize both NAME=value and export NAME=value in .bashrc.
     let assignment = format!("{WORKSPACE_ENV_VAR}=");
@@ -112,94 +196,6 @@ fn find_duplicates(
     warnings
 }
 
-/// Update the generated environment file and append its source line once.
-fn configure_bash(home: &Path, workspace: &Path) -> Result<()> {
-    let mut bashrc = fs::OpenOptions::new()
-        .read(true)
-        .append(true)
-        .create(true)
-        .mode(0o600)
-        .open(home.join(".bashrc"))?;
-    // Hold the lock through the append so concurrent runs cannot both add the line.
-    bashrc.lock()?;
-    let mut contents = String::new();
-    bashrc.read_to_string(&mut contents)?;
-
-    let environment = render_bash_environment(workspace)?;
-    let env_file = home.join(ENV_FILE);
-    // A missing file is normal on first use. Propagate other read errors.
-    let existing = match fs::read(&env_file) {
-        Ok(bytes) => Some(bytes),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
-        Err(error) => return Err(error.into()),
-    };
-    let changed = existing
-        .as_deref()
-        .is_some_and(|bytes| bytes != environment.as_bytes());
-    // Count exact matches so we can warn about duplicates without editing them.
-    let bash_source = format!(r#"source "$HOME/{ENV_FILE}""#);
-    let source_count = contents
-        .lines()
-        .filter(|line| line.trim() == bash_source)
-        .count();
-    for warning in find_duplicates(&contents, source_count, workspace, changed) {
-        cliclack::log::warning(warning)?;
-    }
-
-    if existing.is_none() || changed {
-        let config_dir = env_file.parent().context("Missing config directory")?;
-        fs::create_dir_all(config_dir)?;
-        // Replace the file atomically so a new shell always reads the complete script.
-        let mut file = tempfile::NamedTempFile::new_in(config_dir)?;
-        file.write_all(environment.as_bytes())?;
-        file.persist(env_file)?;
-    }
-
-    if source_count == 0 {
-        // Keep the source command separate if the last line has no newline.
-        if !contents.is_empty() && !contents.ends_with('\n') {
-            writeln!(bashrc)?;
-        }
-        writeln!(bashrc, "{bash_source}")?;
-    }
-    Ok(())
-}
-
-/// Prepare directories and checkouts, then verify access to the development image.
-fn prepare_workspace(
-    workspace_dir: &Path,
-    organization_url: &str,
-    inspect_manifest: fn(&str) -> std::io::Result<bool>,
-) -> Result<()> {
-    create_directories(workspace_dir)?;
-    cliclack::log::success("Verified workspace directories")?;
-
-    check_out_repositories(workspace_dir, organization_url)?;
-    cliclack::log::success("Verified Git repositories")?;
-
-    // Check access to the Spatial Atlas' container registry
-    let image_ref = config::build_dev_image_ref();
-    ensure!(
-        inspect_manifest(&image_ref)?,
-        "Cannot inspect {image_ref}. Check connectivity and docker login {REGISTRY_HOST}"
-    );
-    cliclack::log::success("Verified access to container registry")?;
-    Ok(())
-}
-
-/// Check that both command-line tools run. Registry access is checked later.
-fn check_prerequisites() -> Result<()> {
-    // Verify that Git and Docker are available before creating directories.
-    for tool in ["git", "docker"] {
-        let status = Command::new(tool)
-            .arg("--version")
-            .stdout(Stdio::null())
-            .status()
-            .with_context(|| format!("Cannot run {tool}. Check installation and PATH"))?;
-        ensure!(status.success(), "{tool} --version failed");
-    }
-    Ok(())
-}
 
 /// Create missing workspace folders and leave their existing contents untouched.
 fn create_directories(workspace_dir: &Path) -> Result<()> {
@@ -238,17 +234,6 @@ fn format_repository_summary(existing: &[&str], cloned: &[&str]) -> String {
         }
     }
     summary
-}
-
-/// Check whether Docker can read the image manifest without pulling image layers.
-fn inspect_manifest(image_ref: &str) -> std::io::Result<bool> {
-    // Discard the manifest itself and keep Docker diagnostics visible on stderr.
-    let status = Command::new("docker")
-        .args(["manifest", "inspect", image_ref])
-        .stdout(Stdio::null())
-        .status()?;
-    // A nonzero exit returns false. Failure to launch Docker propagates as an I/O error.
-    Ok(status.success())
 }
 
 #[derive(Debug, PartialEq)]
@@ -293,10 +278,13 @@ fn ensure_checkout(
             .trim_end_matches(".git");
 
         // Ensure the remote origin matches the expected URL
-        let github_https_url = config::build_github_repo_https_url(repo_name);
+        let github_ssh_url = format!(
+            "{}/{repo_name}",
+            workspace_utils::build_github_org_ssh_url()
+        );
         let origin_matches = origin_url == clone_url.trim_end_matches(".git")
-            || (organization_url == config::build_github_org_ssh_url()
-                && origin_url == github_https_url);
+            || (organization_url == workspace_utils::build_github_org_https_url()
+                && origin_url == github_ssh_url);
         ensure!(
             origin_query.status.success() && origin_matches,
             "Expected {GITHUB_ORG}/{repo_name} as origin in {}. Leaving it unchanged",
@@ -314,7 +302,7 @@ fn ensure_checkout(
     // Check if the clone operation was successful
     ensure!(
         status.success(),
-        "Cannot clone {repo_name}. Check GitHub SSH access and retry"
+        "Cannot clone {repo_name}. Check network access and the repository URL, then retry"
     );
 
     Ok(Checkout::Cloned)

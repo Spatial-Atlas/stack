@@ -1,6 +1,7 @@
 mod config;
 mod env;
 mod init;
+mod workspace_utils;
 
 #[cfg(test)]
 mod test_cli;
@@ -10,6 +11,7 @@ use clap::Parser;
 use cliclack::{Theme, ThemeState, outro_cancel, set_theme};
 use std::{path::PathBuf, process::ExitCode};
 
+// Command-line interface for Spatial Atlas host setup
 #[derive(Parser)]
 #[command(name = "sa", version, about = "Spatial Atlas host setup")]
 struct Cli {
@@ -17,6 +19,7 @@ struct Cli {
     #[arg(short, long, global = true)]
     verbose: bool,
 
+    /// Subcommands for the CLI
     #[command(subcommand)]
     command: Commands,
 }
@@ -27,12 +30,13 @@ enum Commands {
     Env,
     /// Prepare the development workspace
     Init {
-        /// Absolute workspace path (defaults to ~/SpatialAtlas)
+        /// Absolute workspace path (defaults to ~/Spatial-Atlas)
         #[arg(long, value_name = "PATH")]
         workspace: Option<PathBuf>,
     },
 }
 
+/// Custom cliclack theme for workspace-related messages
 /// Keeps the vertical line continuous by indenting each log symbol and message.
 ///
 /// For example, `cliclack::log::success("Workspace directories ready")` renders as follows.
@@ -54,7 +58,6 @@ impl Theme for WorkspaceTheme {
     }
 }
 
-/// Run the selected command and report its error chain before returning a failure exit code.
 fn main() -> ExitCode {
     // Set the workspace theme for consistent CLI output
     set_theme(WorkspaceTheme);
@@ -67,12 +70,13 @@ fn main() -> ExitCode {
             .init();
     }
 
-    // Attach command-specific context before reporting errors in one place.
+    // Execute the selected command and attach context for error reporting.
     let result = match cli.command {
         Commands::Env => env::run().context("Cannot show environment"),
         Commands::Init { workspace } => init::run(workspace).context("Workspace setup failed"),
     };
 
+    // Report the result using cliclack's outro system.
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

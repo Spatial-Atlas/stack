@@ -119,7 +119,7 @@ fn reuses_existing_repositories() {
 #[test]
 fn preserves_local_changes() {
     const CONTENT: &str = "local edits";
-    const REPO: &str = "monorepo";
+    const REPO: &str = "stack";
     let workspace_dir = tempdir().unwrap();
     let local_repos_url = create_local_remotes(workspace_dir.path());
     ensure_checkout(workspace_dir.path(), REPO, &local_repos_url).unwrap();
@@ -149,7 +149,7 @@ fn ignores_retired_workspace_paths() {
         fs::write(workspace.path().join(name), "keep").unwrap();
     }
 
-    prepare_workspace(workspace.path(), &remote_url, |_| Ok(true)).unwrap();
+    prepare_workspace(workspace.path(), &remote_url).unwrap();
 
     for name in retired {
         assert_eq!(
@@ -162,7 +162,7 @@ fn ignores_retired_workspace_paths() {
 /// A directory that is not a Git checkout must be left untouched.
 #[test]
 fn rejects_non_git_directories() {
-    const REPO: &str = "monorepo";
+    const REPO: &str = "stack";
     let workspace_dir = tempdir().unwrap();
     let conflict = workspace_dir.path().join(REPO);
     fs::create_dir(&conflict).unwrap();
@@ -173,10 +173,35 @@ fn rejects_non_git_directories() {
     assert!(conflict.read_dir().unwrap().next().is_none());
 }
 
+/// Existing public HTTPS and SSH checkouts are both reusable without network access.
+#[test]
+fn accepts_public_github_origins() {
+    const REPO: &str = "stack";
+    let workspace = tempdir().unwrap();
+    let checkout = workspace.path().join(REPO);
+    fs::create_dir(&checkout).unwrap();
+    run_git(&checkout, &["init", "--quiet"]);
+    for origin in [
+        "https://github.com/Spatial-Atlas/stack.git",
+        "git@github.com:Spatial-Atlas/stack.git",
+    ] {
+        run_git(&checkout, &["config", "remote.origin.url", origin]);
+        assert_eq!(
+            ensure_checkout(
+                workspace.path(),
+                REPO,
+                &workspace_utils::build_github_org_https_url()
+            )
+            .unwrap(),
+            Checkout::Existing
+        );
+    }
+}
+
 /// An unrelated checkout must retain its original remote.
 #[test]
 fn rejects_unexpected_git_origins() {
-    const REPO: &str = "monorepo";
+    const REPO: &str = "stack";
     let workspace_dir = tempdir().unwrap();
     let local_repos_url = create_local_remotes(workspace_dir.path());
     ensure_checkout(workspace_dir.path(), REPO, &local_repos_url).unwrap();
@@ -186,7 +211,7 @@ fn rejects_unexpected_git_origins() {
     let error = ensure_checkout(
         workspace_dir.path(),
         REPO,
-        &config::build_github_org_ssh_url(),
+        &workspace_utils::build_github_org_https_url(),
     )
     .unwrap_err();
 
@@ -206,31 +231,14 @@ fn groups_repository_details() {
         format!("Git repositories\n   Cloned: {}", REPOSITORIES.join(", "))
     );
     assert_eq!(
-        format_repository_summary(&["monorepo"], &["dev_container"]),
-        "Git repositories\n   Existing: monorepo\n   Cloned: dev_container"
+        format_repository_summary(&["stack"], &["dev_container"]),
+        "Git repositories\n   Existing: stack\n   Cloned: dev_container"
     );
-}
-
-/// Denied registry access leaves the workspace ready for a retry after login.
-#[test]
-fn recovers_after_registry_login() {
-    let home = tempdir().unwrap();
-    let workspace_dir = home.path().join(WORKSPACE_NAME);
-    let remotes = tempdir().unwrap();
-    let local_repos_url = create_local_remotes(remotes.path());
-
-    // Mock only the result of Docker's manifest inspection.
-    let denied = prepare_workspace(&workspace_dir, &local_repos_url, |_| Ok(false)).unwrap_err();
-    assert!(denied.to_string().contains("docker login ghcr.io"));
-
-    // Remove the remotes to prove the retry reuses the existing checkouts.
-    remotes.close().unwrap();
-    prepare_workspace(&workspace_dir, &local_repos_url, |_| Ok(true)).unwrap();
 }
 
 /// A new Bash shell sees the workspace path, including spaces in the home directory.
 #[test]
-fn warns_about_missing_shortcuts_and_still_exports_workspace_path() {
+fn exports_workspace_path() {
     let home = tempfile::Builder::new()
         .prefix("test home ")
         .tempdir()
@@ -248,41 +256,11 @@ fn warns_about_missing_shortcuts_and_still_exports_workspace_path() {
         .output()
         .unwrap();
     assert!(output.status.success());
-    assert_eq!(
-        String::from_utf8(output.stderr).unwrap(),
-        format!(
-            "Warning: Cannot read Bash shortcuts at {}\n",
-            workspace.join(BASH_SHORTCUTS).display()
-        )
-    );
+    assert!(output.stderr.is_empty());
     assert_eq!(
         String::from_utf8(output.stdout).unwrap().trim(),
         workspace.to_str().unwrap()
     );
-}
-
-/// Verify that a new Bash session loads shortcuts from the chosen workspace.
-#[test]
-fn loads_container_shortcuts_from_the_selected_workspace() {
-    let home = tempdir().unwrap();
-    let workspace = home.path().join("custom workspace");
-    let shortcuts = workspace.join(BASH_SHORTCUTS);
-    fs::create_dir_all(shortcuts.parent().unwrap()).unwrap();
-    // A stub lets Bash verify the function exists without starting a container.
-    fs::write(shortcuts, "start_dev_container() { :; }").unwrap();
-    configure_bash(home.path(), &workspace).unwrap();
-
-    let output = Command::new("/bin/bash")
-        .env_clear()
-        .env("HOME", home.path())
-        .args([
-            "-c",
-            r#"source "$HOME/.bashrc" && declare -F start_dev_container >/dev/null"#,
-        ])
-        .output()
-        .unwrap();
-    assert!(output.status.success());
-    assert!(output.stderr.is_empty());
 }
 
 /// Preserve existing settings even if the last line lacks a newline.
@@ -290,7 +268,7 @@ fn loads_container_shortcuts_from_the_selected_workspace() {
 fn sources_environment_only_once() {
     let home = tempdir().unwrap();
     let bashrc = home.path().join(".bashrc");
-    let source_line = format!(r#"source "$HOME/{ENV_FILE}""#);
+    let source_line = format!("source '{}' # spatial-atlas env", home.path().join(WORKSPACE_NAME).join(ENV_FILE).display());
     const ORIGINAL: &str = "export EDITOR=vim";
     fs::write(&bashrc, ORIGINAL).unwrap();
 
@@ -308,7 +286,7 @@ fn sources_environment_only_once() {
 fn appends_source_without_migrating_inline_exports() {
     let home = tempdir().unwrap();
     let bashrc = home.path().join(".bashrc");
-    let source_line = format!(r#"source "$HOME/{ENV_FILE}""#);
+    let source_line = format!("source '{}' # spatial-atlas env", home.path().join(ENV_FILE).display());
     let original = format!(r#"export {WORKSPACE_ENV_VAR}="$HOME/{WORKSPACE_NAME}""#);
     fs::write(&bashrc, &original).unwrap();
 
@@ -319,19 +297,19 @@ fn appends_source_without_migrating_inline_exports() {
     );
 }
 
-/// Report conflicting shell settings while preserving the original file.
+/// Report conflicting settings and consolidate managed source lines.
 #[test]
 fn reports_duplicates_without_rewriting_bashrc() {
     let home = tempdir().unwrap();
     let bashrc = home.path().join(".bashrc");
-    let source_line = format!(r#"source "$HOME/{ENV_FILE}""#);
+    let source_line = format!("source '{}' # spatial-atlas env", home.path().join(ENV_FILE).display());
     let contents = format!("{source_line}\n{source_line}\nexport {WORKSPACE_ENV_VAR}=/other\n");
     fs::write(&bashrc, &contents).unwrap();
 
     // Expect one warning each for repeated sourcing, an inline export and changed settings.
     assert_eq!(find_duplicates(&contents, 2, home.path(), true).len(), 3);
     configure_bash(home.path(), home.path()).unwrap();
-    assert_eq!(fs::read_to_string(bashrc).unwrap(), contents);
+    assert_eq!(fs::read_to_string(bashrc).unwrap(), format!("export {WORKSPACE_ENV_VAR}=/other\n{source_line}\n"));
 }
 
 /// Verify that a previous custom selection does not change the next run’s default.
@@ -349,9 +327,17 @@ fn uses_default_unless_workspace_is_explicit() {
     assert_eq!(selected, default);
     configure_bash(home.path(), &selected).unwrap();
     assert_eq!(
-        fs::read_to_string(home.path().join(ENV_FILE)).unwrap(),
+        fs::read_to_string(default.join(ENV_FILE)).unwrap(),
         render_bash_environment(&default).unwrap()
     );
+    let output = Command::new("/bin/bash")
+        .env_clear()
+        .env("HOME", home.path())
+        .args(["-c", &format!(r#"source "$HOME/.bashrc" && /usr/bin/printenv {WORKSPACE_ENV_VAR}"#)])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), default.to_str().unwrap());
 }
 
 /// Reject workspace paths whose meaning depends on the current directory.

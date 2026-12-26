@@ -52,7 +52,7 @@ fn warns_for_unset_and_empty_workspace() {
 fn ignores_saved_workspace_even_in_verbose_mode() {
     const SAVED: &str = "/saved";
     let home = tempdir().unwrap();
-    let file = home.path().join(".config/spatial-atlas/env.bash");
+    let file = home.path().join("Spatial-Atlas/env.bash");
     fs::create_dir_all(file.parent().unwrap()).unwrap();
     fs::write(file, format!("export {WORKSPACE_VAR}='{SAVED}'\n")).unwrap();
     // Point HOME at a valid saved export while leaving the active variable unset.

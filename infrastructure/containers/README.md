@@ -49,7 +49,7 @@ Run `sa init` on the host, then open a new Bash terminal. The build script uses
 Run the commands below from this directory.
 
 ```bash
-cd "$SPATIAL_ATLAS_DIR_PATH/monorepo/infrastructure/containers"
+cd "$SPATIAL_ATLAS_DIR_PATH/stack/infrastructure/containers"
 ```
 
 Choose one target device per invocation. Supply it with `--target-device` or the

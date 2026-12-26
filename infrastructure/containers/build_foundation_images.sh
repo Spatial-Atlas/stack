@@ -40,7 +40,7 @@ build_foundation_images() {
   local target_device="$1"
   local build_type_override="$2"
   local push_enabled="$3"
-  local docker_build_context="${SPATIAL_ATLAS_DIR_PATH:?Set SPATIAL_ATLAS_DIR_PATH to the workspace containing the monorepo.}/monorepo"
+  local docker_build_context="${SPATIAL_ATLAS_DIR_PATH:?Set SPATIAL_ATLAS_DIR_PATH to the workspace containing the stack.}/stack"
   # These arguments belong to build_image. Docker flags follow them at each call site.
   local common_builder_arguments=("$target_device" "$docker_build_context" "$push_enabled")
 
