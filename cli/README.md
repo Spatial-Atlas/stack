@@ -57,8 +57,9 @@ to print the current configuration of the Spatial Atlas Workspace.
 
 ## Uninstallation
 
-Run the following commands
+From the monorepo root
 
 ```sh
-rm ~/.local/bin/sa
+curl -fsSL https://raw.githubusercontent.com/Spatial-Atlas/stack/main/cli/uninstall.sh -o uninstall-sa.sh
+sh uninstall-sa.sh
 ```

@@ -62,7 +62,4 @@ cargo uninstall sa
 
 ## Releasing new versions
 
-To publish a CLI release, run **Release CLI** manually from GitHub Actions and
-select the branch to release. The workflow reads the version from that commit’s
-`cli/Cargo.toml`, tests and builds both architectures, and creates a matching
-`sa-v<version>` tag and GitHub Release. It fails if the tag already exists.
+To publish a CLI release, run **Release CLI** manually from GitHub Actions and select the branch to release. The workflow reads the version from that commit’s `cli/Cargo.toml`, tests and builds both architectures, and creates a matching `sa-v<version>` tag and GitHub Release. It fails if the tag already exists.
