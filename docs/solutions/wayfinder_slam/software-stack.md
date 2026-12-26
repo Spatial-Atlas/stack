@@ -17,11 +17,10 @@ Our stack can be run based on different presets, that we declare in the file `sp
 
 We distribute solution images through GitHub Container Registry (`ghcr.io`).
 
-1. Create a GitHub Personal Access Token (classic) with `read:packages` permission.
-2. Log in to the registry:
+You can pull our latest images with:
 
 ```shell
-docker login ghcr.io -u <user_name>
+docker compose pull -f spatial_atlas.compose.yaml
 ```
 
 ### User credentials

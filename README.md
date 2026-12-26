@@ -8,6 +8,8 @@ Spatial Atlas Stack is a collection of robust spatial intelligence systems that 
 
 Start with the [CLI README](cli/README.md) to explore the development tools and workspace setup.
 
+Follow the [Wayfinder quickstart](docs/solutions/wayfinder_slam/quickstart.md) to get started with localization and mapping.
+
 # License
 
 The stack is released under the [Apache License 2.0](LICENSE). Included upstream code retains its independent licenses. Read [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) for attribution and the applicable license information.
