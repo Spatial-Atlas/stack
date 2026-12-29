@@ -17,6 +17,7 @@ The build type applies to libraries compiled from source. An explicit `--build-t
 | Dependency | Development | Production |
 |---|:---:|:---:|
 | C++ toolchain | ✅ | ✅ |
+| Rust toolchain (1.90.0) | ✅ | ✅ |
 | GeographicLib, GTSAM, etc. | ✅ | ✅ |
 | fmt (logging) | ✅ | ✅ |
 | Core system dependencies | ✅ | ✅ |
@@ -27,6 +28,8 @@ The build type applies to libraries compiled from source. An explicit `--build-t
 | UV | ✅ | |
 | Intel VTune (AMD64 only) | ✅ | |
 | Build type | `RelWithDebInfo` | `Release` |
+
+The Rust toolchain is shared and root-owned. Cargo uses each user’s `~/.cargo` for caches and installed binaries. Login shells add each user’s `~/.cargo/bin` to `PATH`, so binaries installed with `cargo install` are available directly. Other shells need to inherit or configure that path. Update the shared toolchain by rebuilding the image.
 
 The foundation script builds both `devel` and `production` targets from
 [1-base.Dockerfile](1-base.Dockerfile) and

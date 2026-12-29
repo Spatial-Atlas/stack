@@ -31,6 +31,10 @@ sudo apt install git
 git --version
 ```
 
+#### 3. Install the Dev Container CLI
+
+Install the [Dev Container CLI](https://github.com/devcontainers/cli#installation) on the host to use the container commands.
+
 ## Commands
 
 ### Init the development environment
@@ -54,6 +58,57 @@ sa env
 
 to print the current configuration of the Spatial Atlas Workspace.
 
+
+### Manage the development container
+
+After `sa init`, reload `~/.bashrc` and run:
+
+```sh
+sa container start   # Create or start the container
+sa container shell   # Open a Bash shell in the running container
+sa container stop
+sa container remove  # Remove the stopped container
+```
+
+### Host maintenance and debugging
+
+Run these commands on the host when needed. Docker pruning affects unused resources across Docker, including those belonging to other projects.
+
+To prune unused containers, images, volumes and build cache without prompts:
+
+```sh
+docker container prune --force
+docker image prune --all --force
+docker volume prune --force
+docker builder prune --all --force
+docker system prune --all --force
+```
+
+Alternatively, prune volumes, containers and images with confirmation:
+
+```sh
+docker volume prune
+docker container prune
+docker image prune
+```
+
+To allow profiling and debugging in the development container, change these host-wide kernel settings:
+
+```sh
+sudo sysctl -w kernel.yama.ptrace_scope=0
+sudo sysctl -w kernel.perf_event_paranoid=1
+sudo sysctl -w kernel.kptr_restrict=0
+```
+
+To enable core dumps, create the destination and configure the host:
+
+```sh
+sudo mkdir -p /var/lib/coredumps
+sudo sysctl -w kernel.core_pattern=/var/lib/coredumps/core.%e.%p.%t
+sudo sysctl -w fs.suid_dumpable=1
+```
+
+These `sysctl` settings last until reboot unless configured persistently. They change host security settings; core dumps may contain sensitive process data.
 
 ## Uninstallation
 

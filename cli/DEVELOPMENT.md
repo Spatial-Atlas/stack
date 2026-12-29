@@ -4,12 +4,11 @@
 
 ### Install Rust tooling
 
-Run the [official Rust installer](https://rust-lang.org/tools/install/) and choose the default installation.
+The development base image includes Rust. On a host without Rust, run the [official Rust installer](https://rust-lang.org/tools/install/) and choose the default installation.
 
-By default, rustup configures your shell to load Cargo in future sessions. Load it in the current terminal and verify that Rust is 1.90 or newer.
+For a host installation, rustup configures your shell to load Cargo in future sessions. If needed, run `. "$HOME/.cargo/env"` in the current terminal. Verify that Rust is 1.90 or newer:
 
 ```sh
-. "$HOME/.cargo/env"
 rustc --version
 cargo --version
 ```

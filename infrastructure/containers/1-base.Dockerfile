@@ -42,6 +42,25 @@ RUN apt install -y --no-install-recommends \
     libgtest-dev \
     ninja-build
 
+## Rust
+# The installer runs as root. By default, rustup would put its toolchains in
+# /root/.rustup and its command shims in /root/.cargo/bin, and configure root's
+# shell PATH. Those locations would not provide Rust to other users.
+#
+# RUSTUP_HOME places the toolchains in /opt/rustup and remains set at runtime so
+# the shims can find them. CARGO_HOME is set only during installation to put the
+# shims in /opt/rust/bin, which the image adds to PATH for all users. At runtime,
+# CARGO_HOME is unset by default, so Cargo stores caches and installed programs
+# in each user's ~/.cargo. --no-modify-path skips rustup's shell configuration;
+# /etc/profile.d adds each user's ~/.cargo/bin to PATH for login shells.
+ENV RUSTUP_HOME=/opt/rustup
+ENV PATH=/opt/rust/bin:${PATH}
+RUN apt install -y --no-install-recommends ca-certificates curl \
+    && curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs -o /tmp/rustup-init.sh \
+    && CARGO_HOME=/opt/rust sh /tmp/rustup-init.sh -y --no-modify-path --default-toolchain 1.90.0 \
+    && rm /tmp/rustup-init.sh \
+    && printf '%s\n' 'export PATH="$HOME/.cargo/bin:$PATH"' > /etc/profile.d/cargo-user-bin.sh
+
 # Compile and install GeographicLib and GTSAM from source
 ARG BUILD_TYPE="Release"
 COPY infrastructure/compilation/cpp/toolchain.cmake /tmp/toolchain.cmake

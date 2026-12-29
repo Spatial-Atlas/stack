@@ -1,4 +1,5 @@
 mod config;
+mod container;
 mod env;
 mod init;
 mod workspace_utils;
@@ -26,6 +27,11 @@ struct Cli {
 
 #[derive(clap::Subcommand)]
 enum Commands {
+    /// Manage the development container
+    Container {
+        #[command(subcommand)]
+        command: container::Command,
+    },
     /// Show the active workspace from the current shell
     Env,
     /// Prepare the development workspace
@@ -72,6 +78,7 @@ fn main() -> ExitCode {
 
     // Execute the selected command and attach context for error reporting.
     let result = match cli.command {
+        Commands::Container { command } => container::run(command).context("Container command failed"),
         Commands::Env => env::run().context("Cannot show environment"),
         Commands::Init { workspace } => init::run(workspace).context("Workspace setup failed"),
     };
