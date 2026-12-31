@@ -25,58 +25,56 @@ pub(super) enum Command {
 pub(super) fn run(command: Command) -> Result<()> {
     // Construct the external command for the requested operation.
     let mut process = match command {
-        Command::Start | Command::Shell => {
-            // Fetch the workspace path exported by sa init in this shell.
-            let workspace_path = env::var_os(WORKSPACE_ENV_VAR)
-                // Treat an empty export the same as a missing one.
-                .filter(|value| !value.is_empty())
-                .context(format!("{WORKSPACE_ENV_VAR} is unset or empty. Run sa init and reload ~/.bashrc"))?;
-
-            // Build path to the stack repo, which contains the Dev Container configuration.
-            let repository_path = PathBuf::from(workspace_path).join("stack");
-
-            // Build path to the Dev Container configuration file.
-            let config_path = repository_path.join(".devcontainer/devcontainer.json");
-            // Fail early if the configured workspace has no dev container.
-            ensure!(config_path.is_file(), "Dev container configuration not found at {}", config_path.display());
-            
-            // Use the Dev Container CLI to start the container or execute a shell.
-            let mut process = ProcessCommand::new("devcontainer");
-
-            // Determine the Docker command based on the requested operation.
-            let subcommand = if matches!(command, Command::Start) {
-                "up"
-            } else {
-                "exec"
-            };
-            process.arg(subcommand);
-
-            // Pass paths as separate arguments so spaces remain intact.
-            process.arg("--config").arg(config_path);
-            process.arg("--workspace-folder").arg(repository_path);
-
-            // Supply the command to execute only for the shell operation.
-            if matches!(command, Command::Shell) {
-                // Launch Bash inside the running container.
-                process.arg("/bin/bash");
-            }
-
-            // Return the constructed Dev Container CLI command.
+        Command::Start => build_devcontainer_command("up")?,
+        Command::Shell => {
+            let mut process = build_devcontainer_command("exec")?;
+            process.arg("/bin/bash");
             process
         }
-        Command::Stop | Command::Remove => {
-            // Docker addresses the fixed name in devcontainer.json directly.
-            let mut process = ProcessCommand::new("docker");
-            // Select the Docker lifecycle operation and container name.
-            process.args(["container", if matches!(command, Command::Stop) { "stop" } else { "rm" }, "dev_container"]);
-            // Return the constructed Docker command.
-            process
-        }
+        Command::Stop => build_docker_container_command("stop"),
+        Command::Remove => build_docker_container_command("rm"),
     };
-    // Inherit the terminal streams and wait for the subprocess to finish.
+
+    // Run the command and wait for completion.
+    // If starting or waiting fails, attach a message naming the program while preserving the original OS error.
     let status = process.status().with_context(|| format!("Cannot run {:?}. Check installation and PATH", process.get_program()))?;
+
     // Propagate unsuccessful subprocess exit statuses to the CLI caller.
     ensure!(status.success(), "{:?} failed with {status}", process.get_program());
+
     // Report success only after the external command succeeds.
     Ok(())
+}
+
+/// Build a Dev Container CLI command using the active workspace configuration.
+fn build_devcontainer_command(subcommand: &str) -> Result<ProcessCommand> {
+    // Treat an empty workspace export the same as a missing one.
+    let workspace_path = env::var_os(WORKSPACE_ENV_VAR)
+        .filter(|value| !value.is_empty())
+        .context(format!(
+            "{WORKSPACE_ENV_VAR} is unset or empty. Run sa init and reload ~/.bashrc"
+        ))?;
+
+    // Build the repository and config paths based on the workspace.
+    let repository_path = PathBuf::from(workspace_path).join("stack");
+    let config_path = repository_path.join(".devcontainer/devcontainer.json");
+    ensure!(
+        config_path.is_file(),
+        "Dev container configuration not found at {}",
+        config_path.display()
+    );
+
+    // Pass paths as separate arguments so spaces remain intact.
+    let mut process = ProcessCommand::new("devcontainer");
+    process.arg(subcommand);
+    process.arg("--config").arg(config_path);
+    process.arg("--workspace-folder").arg(repository_path);
+    Ok(process)
+}
+
+/// Build a Docker lifecycle command for the fixed name in devcontainer.json.
+fn build_docker_container_command(subcommand: &str) -> ProcessCommand {
+    let mut process = ProcessCommand::new("docker");
+    process.args(["container", subcommand, "dev_container"]);
+    process
 }
