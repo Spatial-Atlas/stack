@@ -2,6 +2,12 @@
 
 The `build_packages.sh` script is used to build, format, lint, and test all or selected CMake packages in the monorepo. Below are the instructions for running the script:
 
+From the repository root, enter the script directory before running the examples:
+
+```shell
+cd infrastructure/compilation
+```
+
 ### Usage
 ```shell
 ./build_packages.sh [MONOREPO_ROOT] [BUILD_TYPE] [INSTALL] [RUN_TESTS] [RUN_FORMATTER] [RUN_LINTER] [PACKAGE_SELECTION_LIST]

@@ -1,4 +1,11 @@
 # How to build Docker images
+
+Run the build commands from the container scripts directory, relative to the repository root:
+
+```shell
+cd infrastructure/containers
+```
+
 ## Container naming convention (In-progress )
 
 | Channel | Type | Description | Naming convention |
@@ -32,8 +39,8 @@ The build type applies to libraries compiled from source. An explicit `--build-t
 The Rust toolchain is shared and root-owned. Cargo uses each user’s `~/.cargo` for caches and installed binaries. Login shells add each user’s `~/.cargo/bin` to `PATH`, so binaries installed with `cargo install` are available directly. Other shells need to inherit or configure that path. Update the shared toolchain by rebuilding the image.
 
 The foundation script builds both `devel` and `production` targets from
-[1-base.Dockerfile](1-base.Dockerfile) and
-[2.b-middleware-ros2.Dockerfile](2.b-middleware-ros2.Dockerfile).
+[1-base.Dockerfile](../../infrastructure/containers/1-base.Dockerfile) and
+[2.b-middleware-ros2.Dockerfile](../../infrastructure/containers/2.b-middleware-ros2.Dockerfile).
 Each ROS 2 target inherits its matching base image. Only the development
 targets copy and run the installation scripts for development tools and
 `rosbags`. Both ROS 2 targets still include ROS Desktop, ros-dev-tools and colcon.
@@ -43,7 +50,7 @@ targets copy and run the installation scripts for development tools and
 You can build both image types without exporting `CMAKE_TOOLCHAIN_FILE` on the host.
 
 - Foundation Dockerfiles copy the toolchain from the monorepo to `/tmp/toolchain.cmake` and pass that path to the dependency build scripts.
-- [build_solution_images.sh](build_solution_images.sh) sets `CMAKE_TOOLCHAIN_FILE` inside the build container.
+- `build_solution_images.sh` sets `CMAKE_TOOLCHAIN_FILE` inside the build container.
 
 ### Foundation images
 
@@ -149,6 +156,8 @@ and then:
 
 
 # Generate solution container
+
+The following instructions reference `build_solution_images.sh`, which is not present in this checkout.
 
 Use `build_solution_images.sh` to clone a branch/tag, build core + ROS2 packages inside a container, and save the resulting image locally. Add `--push` to publish to GHCR.
 
