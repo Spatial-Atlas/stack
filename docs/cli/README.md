@@ -1,6 +1,89 @@
 # Spatial Atlas CLI
 
-For building, testing and releasing the CLI, see the [development guide](development.md).
+For the shortest path to a running development container, follow the [stack quickstart](../quickstart.md). This guide covers installation, host prerequisites, commands, development, and releases.
+
+## Commands
+
+### Init the development environment
+
+Run
+
+```sh
+sa init
+```
+to set up the Spatial Atlas Workspace. This checks that Git and the Docker CLI run; Docker daemon and image access errors are reported when starting the container. The workspace contains the configuration file `env.bash`. After running `sa init` open a new Bash terminal or run `source ~/.bashrc` afterward to ensure that the configuration is loaded.
+
+To set up the workspace in a different location, use `sa init --workspace <path>`.
+
+### Inspect the workspace configuration
+
+Run
+
+```sh
+sa env
+```
+
+to print the current configuration of the Spatial Atlas Workspace.
+
+
+### Manage the development container
+
+After `sa init`, reload `~/.bashrc` and run:
+
+| Command | Description |
+| --- | --- |
+| `sa container start` | Create or start the container. |
+| `sa container shell` | Open a Bash shell in the running container. |
+| `sa container stop` | Stop the container. |
+| `sa container remove` | Remove the stopped container. |
+
+### Host maintenance and debugging
+
+Run these commands on the host when needed.
+
+#### Pruning Docker artifacts
+
+Docker pruning affects unused resources across Docker, including those belonging to other projects.
+
+To prune unused containers, images, volumes and build cache:
+
+```sh
+docker container prune
+docker image prune --all
+docker volume prune --all
+docker builder prune --all
+docker system prune --all
+```
+
+Alternatively, prune volumes, containers and images with confirmation:
+
+```sh
+docker volume prune
+docker container prune
+docker image prune
+```
+
+#### Enable profiling
+
+To allow profiling and debugging in the development container, change these host-wide kernel settings:
+
+```sh
+sudo sysctl -w kernel.yama.ptrace_scope=0
+sudo sysctl -w kernel.perf_event_paranoid=1
+sudo sysctl -w kernel.kptr_restrict=0
+```
+
+#### Enable the collection of coredumps
+
+To enable core dumps, create the destination and configure the host:
+
+```sh
+sudo mkdir -p /var/lib/coredumps
+sudo sysctl -w kernel.core_pattern=/var/lib/coredumps/core.%e.%p.%t
+sudo sysctl -w fs.suid_dumpable=1
+```
+
+These `sysctl` settings last until reboot unless configured persistently. They change host security settings; core dumps may contain sensitive process data.
 
 ## Installation
 
@@ -148,89 +231,6 @@ source ~/.bashrc
 devcontainer --version
 ```
 
-## Commands
-
-### Init the development environment
-
-Run
-
-```sh
-sa init
-```
-to set up the Spatial Atlas Workspace. The workspace contains the configuration file `env.bash`. After running `sa init` open a new Bash terminal or run `source ~/.bashrc` afterward to ensure that the configuration is loaded.
-
-To set up the workspace in a different location, use `sa init --workspace <path>`.
-
-### Inspect the workspace configuration
-
-Run
-
-```sh
-sa env
-```
-
-to print the current configuration of the Spatial Atlas Workspace.
-
-
-### Manage the development container
-
-After `sa init`, reload `~/.bashrc` and run:
-
-| Command | Description |
-| --- | --- |
-| `sa container start` | Create or start the container. |
-| `sa container shell` | Open a Bash shell in the running container. |
-| `sa container stop` | Stop the container. |
-| `sa container remove` | Remove the stopped container. |
-
-### Host maintenance and debugging
-
-Run these commands on the host when needed.
-
-#### Pruning Docker artifacts
-
-Docker pruning affects unused resources across Docker, including those belonging to other projects.
-
-To prune unused containers, images, volumes and build cache:
-
-```sh
-docker container prune
-docker image prune --all
-docker volume prune --all
-docker builder prune --all
-docker system prune --all
-```
-
-Alternatively, prune volumes, containers and images with confirmation:
-
-```sh
-docker volume prune
-docker container prune
-docker image prune
-```
-
-#### Enable profiling
-
-To allow profiling and debugging in the development container, change these host-wide kernel settings:
-
-```sh
-sudo sysctl -w kernel.yama.ptrace_scope=0
-sudo sysctl -w kernel.perf_event_paranoid=1
-sudo sysctl -w kernel.kptr_restrict=0
-```
-
-#### Enable the collection of coredumps
-
-To enable core dumps, create the destination and configure the host:
-
-```sh
-sudo mkdir -p /var/lib/coredumps
-sudo sysctl -w kernel.core_pattern=/var/lib/coredumps/core.%e.%p.%t
-sudo sysctl -w fs.suid_dumpable=1
-```
-
-These `sysctl` settings last until reboot unless configured persistently. They change host security settings; core dumps may contain sensitive process data.
-
 ## Uninstallation
 
 Using the script downloaded in the Installation step, run the following command
@@ -244,3 +244,73 @@ sh install-sa.sh --uninstall
 Installation and removal use the same check for other `sa` executables on `PATH` and in `${CARGO_HOME:-$HOME/.cargo}/bin`. Installation also reports when another executable takes precedence over `~/.local/bin/sa`. If this happens, put `~/.local/bin` first in `PATH` or remove the unwanted installation.
 
 `install.sh --uninstall` removes `~/.local/bin/sa` and warns about remaining executables on `PATH` or in `${CARGO_HOME:-$HOME/.cargo}/bin`. Cargo-managed installations are left in place; remove them with `cargo uninstall sa`.
+
+## Development
+
+### Install Rust tooling
+
+On a host without Rust, run the [official Rust installer](https://rust-lang.org/tools/install/) and choose the default installation.
+
+`rustup` configures your shell to load Cargo (the Rust package manager) in future sessions.
+
+### Building and testing
+
+From the repository root, enter the CLI directory:
+
+```sh
+cd cli
+```
+
+Build the debug binary at `target/debug/sa`, or build an optimized release binary at `target/release/sa`:
+
+```sh
+cargo build --locked
+cargo build --release --locked
+```
+
+Run the CLI directly during development, or run its tests:
+
+```sh
+cargo run -- env
+cargo test --locked
+```
+
+Format the code, check formatting without changing files, and run Clippy on all targets with warnings treated as errors:
+
+```sh
+cargo fmt
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+```
+
+If the formatting or Clippy commands are unavailable, install their components with `rustup component add rustfmt clippy`.
+
+### Installing and uninstalling from source
+
+Install the CLI with
+
+```sh
+cargo install --path .
+```
+
+Uninstall it with
+
+```sh
+cargo uninstall sa
+```
+
+### Releasing new versions
+
+Before releasing, update `version` in `cli/Cargo.toml`. Cargo also records the CLI package version in `cli/Cargo.lock`, so refresh the lockfile after every version bump. From the `cli/` directory, run:
+
+```sh
+cargo +1.90.0 check --offline
+cargo +1.90.0 test --locked
+cargo +1.90.0 build --locked --release
+```
+
+The first command updates the lockfile using locally cached dependencies. If dependencies are missing from the cache, rerun it without `--offline`. Review the lockfile diff and include both `cli/Cargo.toml` and `cli/Cargo.lock` in the version bump commit.
+
+The release workflow uses Rust 1.90.0 and `--locked`, which rejects changes to the lockfile. Even a package version bump without dependency changes requires a lockfile update; otherwise, CI fails with “the lock file needs to be updated but --locked was passed”. Keep `--locked` enabled in CI.
+
+To publish a CLI release, run **Release CLI** manually from GitHub Actions and select the branch to release. The workflow reads the version from that commit’s `cli/Cargo.toml`, tests and builds both architectures, and creates a matching `sa-v<version>` tag and GitHub Release. It fails if the tag already exists.

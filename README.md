@@ -6,9 +6,9 @@ Our stack is a collection of robust spatial intelligence components that treats 
 
 # Getting started
 
-Start with the [CLI documentation](docs/cli/quickstart.md) to explore the development tools and workspace setup.
+Follow the [stack quickstart](docs/quickstart.md) to set up your workspace and launch the development container with our CLI.
 
-Browse the [documentation index](docs/index.md) for general guides and Wayfinder documentation.
+Browse the [documentation index](docs/README.md) for general guides and Wayfinder documentation.
 
 # License
 
