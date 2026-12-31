@@ -77,7 +77,50 @@ Verify access without `sudo`:
 docker run hello-world
 ```
 
-#### 2. Install Git
+#### 2. Install the NVIDIA Container Toolkit
+
+The development container requires an NVIDIA GPU and the `nvidia` Docker runtime (`--runtime=nvidia --gpus=all`). Install the host NVIDIA driver following NVIDIA’s [driver prerequisites](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html#prerequisites), then check it:
+
+```sh
+nvidia-smi
+```
+
+Follow NVIDIA’s official [Ubuntu/Debian installation instructions](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html#with-apt-ubuntu-debian) to install the toolkit:
+
+```sh
+sudo apt-get update && sudo apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    gnupg2
+
+curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg \
+    && curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | \
+    sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | \
+    sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
+
+sudo apt-get update
+export NVIDIA_CONTAINER_TOOLKIT_VERSION=1.20.3-1
+sudo apt-get install -y \
+    nvidia-container-toolkit=${NVIDIA_CONTAINER_TOOLKIT_VERSION} \
+    nvidia-container-toolkit-base=${NVIDIA_CONTAINER_TOOLKIT_VERSION} \
+    libnvidia-container-tools=${NVIDIA_CONTAINER_TOOLKIT_VERSION} \
+    libnvidia-container1=${NVIDIA_CONTAINER_TOOLKIT_VERSION}
+```
+
+The version above matches NVIDIA’s guide at the time of writing. [Configure Docker](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html#configuring-docker) to use the runtime, then restart Docker; this can interrupt running containers:
+
+```sh
+sudo nvidia-ctk runtime configure --runtime=docker
+sudo systemctl restart docker
+```
+
+Verify GPU access using NVIDIA’s [sample workload](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/sample-workload.html):
+
+```sh
+sudo docker run --rm --runtime=nvidia --gpus all ubuntu nvidia-smi
+```
+
+#### 3. Install Git
 
 Following [Git’s official Linux installation instructions](https://git-scm.com/install/linux.html), install the Ubuntu package:
 
@@ -89,7 +132,7 @@ git --version
 
 `sa init` clones the public repository over HTTPS. Existing checkouts with either the HTTPS or SSH origin are accepted.
 
-#### 3. Install the Dev Container CLI
+#### 4. Install the Dev Container CLI
 
 Use the installer from the [official Dev Container CLI repository](https://github.com/devcontainers/cli#install-script). It supports Linux x86-64 and ARM64 and bundles Node.js, so a separate Node.js installation is unnecessary.
 
