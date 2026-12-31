@@ -1,129 +1,14 @@
-# Quickstart
+# Wayfinder SLAM quickstart
 
-## Step 1 - Accessing our software containers
+## 1. Start a solution container
 
-We distribute our solution in Docker images, through the GitHub Container Registry (`ghcr.io`).
+Complete the [stack quickstart](../../quickstart.md) for CLI and workspace setup, then follow [Software Stack](../../software-stack.md#start-a-solution-container) to start a prebuilt workstation or robot solution container. The development container managed by `sa container` is a separate environment.
 
-Verify you are logged in by running:
+The commands below run **inside the solution container** and require your customer-specific `wayfinder_<customer-name>` packages. Replace `<customer-name>` with your package suffix.
 
-```shell
-docker manifest inspect ghcr.io/spatial-atlas/solution-ros2-x86:latest
-```
+For dataset playback, place the dataset in `$SPATIAL_ATLAS_DIR_PATH/datasets` on the host. Workstation containers mount it at `/home/sa-user/workspace/datasets`; use that container path in launch commands. You can resolve a dataset path inside the container with `realpath <relative_path>`.
 
-<details>
-<summary>Expected output</b></summary>
-```xml
-{
-	"schemaVersion": 2,
-	"mediaType": "application/vnd.docker.distribution.manifest.v2+json",
-	"config": {
-		"mediaType": "application/vnd.docker.container.image.v1+json",
-		"size": 41862,
-		"digest": "sha256:c79dcb4d4de126ce7c0a4f8a334c95d867eb1a959bd496d9dd13c7ee72c0f1b4"
-	},
-    ...
-}
-```
-</details>
-
-## Step 2 - Running our containers
-
-### Working with datasets
-
-1. **Mounting datasets into the container**
-
-If you intend to run the containers with a `workbench` preset, you need to export the environment variable `DATASETS_PATH` in your shell (temporary), or add it to the `~/.bashrc` file (persistent) of your host machine user.
-
-`DATASETS_PATH` should point to a directory where you store datasets for your tests. This directory will be mounted within the containers.
-
-2. **Figuring out absolute paths within datasets**
-
-We recommend using the command `realpath`, which is available by default in our containers:
-
-```shell
-realpath <relative_path>
-```
-
-<details>
-<summary><b>Preset: Workbench deployment (arm64)</b></summary>
-Start container:
-
-```shell
-docker compose -f spatial_atlas.compose.yaml up -d workstation_deployment_arm64
-```
-
-Accessing an active container:
-```shell
-docker compose -f spatial_atlas.compose.yaml exec workstation_deployment_arm64 bash
-```
-
-Stop container:
-```shell
-docker compose -f spatial_atlas.compose.yaml stop workstation_deployment_arm64
-```
-</details>
-
-<details>
-<summary><b>Preset: Workbench deployment (x86)</b></summary>
-### Preset: Workbench deployment (x86)
-
-Start container:
-
-```shell
-docker compose -f spatial_atlas.compose.yaml up -d workstation_deployment_x86
-```
-
-Accessing an active container:
-```shell
-docker compose -f spatial_atlas.compose.yaml exec workstation_deployment_x86 bash
-```
-
-Stop container:
-```shell
-docker compose -f spatial_atlas.compose.yaml stop workstation_deployment_x86
-```
-</details>
-
-<details>
-<summary><b>Preset: Robot deployment (arm64)</b></summary>
-Start container:
-
-```shell
-docker compose -f spatial_atlas.compose.yaml up -d robot_deployment_arm64
-```
-
-Accessing an active container:
-```shell
-docker compose -f spatial_atlas.compose.yaml exec robot_deployment_arm64 bash
-```
-
-Stop container:
-```shell
-docker compose -f spatial_atlas.compose.yaml stop robot_deployment_arm64
-```
-</details>
-
-<details>
-<summary><b>Preset: Robot deployment (x86)</b></summary>
-
-Start container:
-
-```shell
-docker compose -f spatial_atlas.compose.yaml up -d robot_deployment_x86
-```
-
-Accessing an active container:
-```shell
-docker compose -f spatial_atlas.compose.yaml exec robot_deployment_x86 bash
-```
-
-Stop container:
-```shell
-docker compose -f spatial_atlas.compose.yaml stop robot_deployment_x86
-```
-</details>
-
-## Step 3 - Running Wayfinder
+## 2. Run Wayfinder
 
 ### Starting the Zenoh router
 
@@ -178,7 +63,7 @@ Launch the system on the robot:
 ros2 launch wayfinder_<customer-name> robot.xml
 ```
 
-## Step 4 - Visualizing results
+## 3. Visualize results
 
 ### RViz
 

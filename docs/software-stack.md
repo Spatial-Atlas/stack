@@ -1,51 +1,60 @@
 # Software Stack
 
-Our software stack is containerized and distributed through Docker images.
+Start with the [stack quickstart](quickstart.md) to install the CLI and initialize the workspace. Use `sa container` for the development container. To run prebuilt solution images, use the Docker Compose workflow below.
 
-## Presets
+## Solution container presets
 
-Our stack can be run based on different presets, that we declare in the file `spatial_atlas.compose.yaml`:
+The shared [Docker Compose file](../infrastructure/containers/spatial_atlas.compose.yaml) defines workstation and robot services. Images are distributed through GitHub Container Registry (`ghcr.io`).
 
-| Preset | Description | Required parameters |
-|---|---|---|
-| `workstation_deployment_arm64` | x86 container for dataset and simulation-based deployment. | Env. var `DATASETS_PATH` |
-| `workstation_deployment_x86` | arm64 container for dataset and simulation-based deployment. | Env. var `DATASETS_PATH` |
-| `robot_deployment_arm64` | arm64 container for on-robot deployment. | |
-| `robot_deployment_x86` | x86 container for on-robot deployment. | |
+| Service | Target | Usage |
+| --- | --- | --- |
+| `workstation_deployment_amd64` | x86-64 | Dataset playback and simulation, with dataset and X11 mounts. |
+| `workstation_deployment_jetson` | NVIDIA Jetson | Dataset playback and simulation, with dataset and X11 mounts. |
+| `robot_deployment_amd64` | x86-64 | On-robot deployment. |
+| `robot_deployment_jetson` | NVIDIA Jetson | On-robot deployment. |
 
-## Access containers
+The Jetson presets target Jetson hardware, rather than generic ARM64 hosts. GPU runtime options in the Compose file are commented out; enable them if your deployment needs NVIDIA GPU access.
 
-We distribute solution images through GitHub Container Registry (`ghcr.io`).
+## Start a solution container
 
-You can pull our latest images with:
+Run these commands in a **Bash terminal on the host**, after `sa init`. Stop the development container with `sa container stop` first if it is running, to avoid running both environments on the shared host network.
 
-```shell
-docker compose pull -f spatial_atlas.compose.yaml
+```sh
+source ~/.bashrc
+cd "$SPATIAL_ATLAS_DIR_PATH/stack"
+export COMPOSE_FILE="$PWD/infrastructure/containers/spatial_atlas.compose.yaml"
+export SA_SERVICE=workstation_deployment_amd64
+
+docker compose pull "$SA_SERVICE"
+docker compose up -d "$SA_SERVICE"
+docker compose exec "$SA_SERVICE" bash
+```
+
+Choose `SA_SERVICE` from the table above for your hardware and deployment. Run the exports in each host terminal where you use Compose. If pulling reports an authorization error, use `docker login ghcr.io` with credentials authorized for the image, then retry.
+
+The workspace variable `SPATIAL_ATLAS_DIR_PATH` is required by the Compose file. Workstation services mount `$SPATIAL_ATLAS_DIR_PATH/datasets` at `/home/sa-user/workspace/datasets`; put datasets in the host directory and use the container path when launching applications.
+
+The container stays running for interactive use; starting it does not launch Wayfinder. Continue with the [Wayfinder SLAM quickstart](solutions/wayfinder_slam/quickstart.md#2-run-wayfinder) to launch the application.
+
+### Open another shell
+
+From a host terminal with the Compose variables above set:
+
+```sh
+docker compose exec "$SA_SERVICE" bash
+```
+
+### Stop the container
+
+Exit the container shell, then run on the host:
+
+```sh
+docker compose stop "$SA_SERVICE"
 ```
 
 ### User credentials
 
-The default user within the containers is `sa-user`, and the password is `spatialatlas`.
-
-### Start containers
-
-```shell
-docker compose -f spatial_atlas.compose.yaml up -d <preset>
-```
-
-### Accessing an active container shell
-
-To enter the shell of an active container, run the following command in a terminal:
-
-```shell
-docker compose -f spatial_atlas.compose.yaml exec <preset> bash
-```
-
-### Stop containers
-
-```shell
-docker compose -f spatial_atlas.compose.yaml stop <preset>
-```
+The default user within the solution containers is `sa-user`, and the password is `spatialatlas`.
 
 ## Build directories inside container
 

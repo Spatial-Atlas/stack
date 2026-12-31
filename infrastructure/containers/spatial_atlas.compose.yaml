@@ -67,7 +67,7 @@ services:
   workstation_deployment_jetson:
     <<: *solution_base
     image: ghcr.io/spatial-atlas/devel/solution-ros2-jetson:latest
-    container_name: trial-spatial-atlas-workstation-deployment-jetson
+    container_name: spatial-atlas-workstation-deployment-jetson
     volumes: *volumes_workstation
     environment:
       <<: [*environment_variables_workstation, *environment_variables_jetson]
@@ -75,7 +75,7 @@ services:
   workstation_deployment_amd64:
     <<: *solution_base
     image: ghcr.io/spatial-atlas/devel/solution-ros2-amd64:latest
-    container_name: trial-spatial-atlas-workstation-deployment-amd64
+    container_name: spatial-atlas-workstation-deployment-amd64
     volumes: *volumes_workstation
     environment:
       <<: *environment_variables_workstation
@@ -84,7 +84,7 @@ services:
   robot_deployment_jetson:
     <<: *solution_base
     image: ghcr.io/spatial-atlas/devel/solution-ros2-jetson:latest
-    container_name: trial-spatial-atlas-robot-deployment-jetson
+    container_name: spatial-atlas-robot-deployment-jetson
     volumes: *volumes_robot
     environment:
       <<: *environment_variables_jetson
@@ -92,5 +92,5 @@ services:
   robot_deployment_amd64:
     <<: *solution_base
     image: ghcr.io/spatial-atlas/devel/solution-ros2-amd64:latest
-    container_name: trial-spatial-atlas-robot-deployment-amd64
+    container_name: spatial-atlas-robot-deployment-amd64
     volumes: *volumes_robot

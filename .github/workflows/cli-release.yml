@@ -23,6 +23,7 @@ jobs:
           echo "tag=sa-v$version" >> "$GITHUB_OUTPUT"
 
   build:
+    name: Build ${{ needs.version.outputs.tag }} (${{ matrix.target }})
     needs: version
     strategy:
       matrix:

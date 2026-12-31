@@ -1,12 +1,12 @@
 # Documentation index
 
-This is the index for Spatial Atlas documentation.
+Start with the [stack quickstart](quickstart.md) to initialize your workspace and open the development container.
+
+For prebuilt workstation and robot containers, see [Software Stack](software-stack.md).
 
 ## General
 
-- CLI
-  - [Quickstart](cli/quickstart.md)
-  - [Development](cli/development.md)
+- [CLI: installation, commands, development, and releases](cli/README.md)
 - [Software Stack](software-stack.md)
 - Compilation
   - [Building packages](compilation/build-packages.md)
@@ -17,7 +17,6 @@ This is the index for Spatial Atlas documentation.
 ## Wayfinder
 
 Follow the [Wayfinder quickstart](solutions/wayfinder_slam/quickstart.md) to get started with localization and mapping.
-
 
 - [System Overview](solutions/wayfinder_slam/wayfinder/overview.md)
 - [Interfaces](solutions/wayfinder_slam/wayfinder/interfaces.md)
