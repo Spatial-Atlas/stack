@@ -1,5 +1,7 @@
 # Spatial Atlas CLI
 
+For building, testing and releasing the CLI, see the [development guide](development.md).
+
 ## Installation
 
 On Linux x86-64 or ARM64, install a published CLI release:
@@ -183,9 +185,13 @@ After `sa init`, reload `~/.bashrc` and run:
 
 ### Host maintenance and debugging
 
-Run these commands on the host when needed. Docker pruning affects unused resources across Docker, including those belonging to other projects.
+Run these commands on the host when needed.
 
-To prune unused containers, images, volumes and build cache without prompts:
+#### Pruning Docker artifacts
+
+Docker pruning affects unused resources across Docker, including those belonging to other projects.
+
+To prune unused containers, images, volumes and build cache:
 
 ```sh
 docker container prune
@@ -203,6 +209,8 @@ docker container prune
 docker image prune
 ```
 
+#### Enable profiling
+
 To allow profiling and debugging in the development container, change these host-wide kernel settings:
 
 ```sh
@@ -210,6 +218,8 @@ sudo sysctl -w kernel.yama.ptrace_scope=0
 sudo sysctl -w kernel.perf_event_paranoid=1
 sudo sysctl -w kernel.kptr_restrict=0
 ```
+
+#### Enable the collection of coredumps
 
 To enable core dumps, create the destination and configure the host:
 

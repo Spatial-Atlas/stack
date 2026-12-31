@@ -1,4 +1,6 @@
-# Spatial Atlas CLI
+# Spatial Atlas CLI development
+
+For host prerequisites, installation and commands, see the [CLI guide](quickstart.md).
 
 ## Pre-requisites (Host)
 

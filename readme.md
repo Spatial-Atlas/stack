@@ -2,13 +2,13 @@
 
 [Spatial Atlas](https://www.spatial-atlas.com) envisions an interconnected industry where spatial intelligence helps humans and autonomous systems work more efficiently, safely, and in coordination.
 
-Spatial Atlas Stack is a collection of robust spatial intelligence systems that treats autonomous systems as first-class citizens. It provides building blocks for understanding and navigating physical environments, including SLAM, scene understanding, and semantic mapping.
+Our stack is a collection of robust spatial intelligence components that treats autonomous systems as first-class citizens. It provides building blocks for understanding and navigating physical environments, comprising SLAM, scene understanding, and semantic mapping.
 
 # Getting started
 
-Start with the [CLI README](cli/README.md) to explore the development tools and workspace setup.
+Start with the [CLI documentation](docs/cli/quickstart.md) to explore the development tools and workspace setup.
 
-Follow the [Wayfinder quickstart](docs/solutions/wayfinder_slam/quickstart.md) to get started with localization and mapping.
+Browse the [documentation index](docs/index.md) for general guides and Wayfinder documentation.
 
 # License
 
