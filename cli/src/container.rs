@@ -26,28 +26,41 @@ pub(super) fn run(command: Command) -> Result<()> {
     // Construct the external command for the requested operation.
     let mut process = match command {
         Command::Start | Command::Shell => {
-            // Require the workspace path exported by sa init in this shell.
-            let workspace = env::var_os(WORKSPACE_ENV_VAR)
+            // Fetch the workspace path exported by sa init in this shell.
+            let workspace_path = env::var_os(WORKSPACE_ENV_VAR)
                 // Treat an empty export the same as a missing one.
                 .filter(|value| !value.is_empty())
                 .context(format!("{WORKSPACE_ENV_VAR} is unset or empty. Run sa init and reload ~/.bashrc"))?;
-            // The stack checkout contains the Dev Container configuration.
-            let repository = PathBuf::from(workspace).join("stack");
-            // Point the Dev Container CLI at the repository configuration.
-            let config = repository.join(".devcontainer/devcontainer.json");
+
+            // Build path to the stack repo, which contains the Dev Container configuration.
+            let repository_path = PathBuf::from(workspace_path).join("stack");
+
+            // Build path to the Dev Container configuration file.
+            let config_path = repository_path.join(".devcontainer/devcontainer.json");
             // Fail early if the configured workspace has no dev container.
-            ensure!(config.is_file(), "Dev container configuration not found at {}", config.display());
+            ensure!(config_path.is_file(), "Dev container configuration not found at {}", config_path.display());
+            
             // Use the Dev Container CLI to start the container or execute a shell.
             let mut process = ProcessCommand::new("devcontainer");
+
+            // Determine the Docker command based on the requested operation.
+            let subcommand = if matches!(command, Command::Start) {
+                "up"
+            } else {
+                "exec"
+            };
+            process.arg(subcommand);
+
             // Pass paths as separate arguments so spaces remain intact.
-            process.arg(if matches!(command, Command::Start) { "up" } else { "exec" })
-                .arg("--config").arg(config)
-                .arg("--workspace-folder").arg(repository);
+            process.arg("--config").arg(config_path);
+            process.arg("--workspace-folder").arg(repository_path);
+
             // Supply the command to execute only for the shell operation.
             if matches!(command, Command::Shell) {
                 // Launch Bash inside the running container.
                 process.arg("/bin/bash");
             }
+
             // Return the constructed Dev Container CLI command.
             process
         }
