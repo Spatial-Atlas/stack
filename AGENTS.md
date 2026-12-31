@@ -58,5 +58,9 @@ Don't build workspaces in parallel.
 - Keep indirection low: don't create functions or classes for shallow tasks.
 - Preserve timestamps: we write Robot Perception code, where processing is triggered by specific events such as the arrival of sensor data. We must preserve the timestamps that triggered events, so that estimates can be used for moving robots.
 
+## Documentation
+
+- Don't hard-wrap Markdown prose. Keep each paragraph on a single source line and let the editor or renderer handle visual wrapping. Preserve line breaks required by Markdown structure, such as lists, tables, and code blocks.
+
 ## Testing
 - When writing unit tests, create constants for values that you will assert against later. This way we make it clear that those values are invariants, and we don't write them twice (which is more error-prone). Note: if the constants are only used in a test case, make them part of the test case's scope, and if not make them global or part of a test fixture.

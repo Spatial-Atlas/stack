@@ -26,6 +26,10 @@ source ~/.bashrc
 
 ## 3. Start a development container
 
+Choose either the CLI or VS Code workflow below. Both use the same development container configuration.
+
+### Option A: CLI
+
 In the same host terminal, run:
 
 ```sh
@@ -34,27 +38,35 @@ sa container start
 
 `sa container start` builds and starts the development container and runs its setup scripts. The first start can take a while. Docker daemon, image access, and GPU errors are reported during startup; resolve the reported issue and retry.
 
+### Option B: VS Code
+
+Install [VS Code](https://code.visualstudio.com/) and its [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers). After completing workspace initialization above, with `SPATIAL_ATLAS_DIR_PATH` set, launch VS Code as usual. Use **File > Open Folder** to open the `stack` checkout inside your workspace (`~/Spatial-Atlas/stack` by default).
+
+Open the Command Palette (`Ctrl+Shift+P`) and select **Dev Containers: Reopen in Container**. VS Code builds and starts the container, runs the setup scripts, and connects the editor to it. The first start can take a few minutes. You can follow the build in the progress notification's log. See the [VS Code Dev Containers guide](https://code.visualstudio.com/docs/devcontainers/containers) for more details.
+
+If you change the container configuration, and want to re-launch the Dev Container withh these changes, use **Dev Containers: Rebuild and Reopen in Container** to apply the changes.
+
 ## 4. Open a container shell
 
-Once startup completes, run on the host:
+With VS Code connected to the container, use **Terminal > New Terminal** to open a shell inside it. For the CLI workflow, run on the host once startup completes:
 
 ```sh
 sa container shell
 ```
 
-You now have a Bash shell in the development container at `/home/sa-user/workspace`. Host datasets in `$SPATIAL_ATLAS_DIR_PATH/datasets` are available at `/home/sa-user/workspace/datasets` inside it.
+You now have a shell in the development container at `/home/sa-user/workspace`. Host datasets in `$SPATIAL_ATLAS_DIR_PATH/datasets` are available at `/home/sa-user/workspace/datasets` inside it.
 
 Open another container shell by running `sa container shell` in another host terminal. To leave a shell, run `exit`.
 
 ## 5. Stop and restart the container (optional)
 
-To stop the container, run on the host:
+Closing the VS Code window stops the container in the editor workflow. To stop the container from the CLI, run on the host:
 
 ```sh
 sa container stop
 ```
 
-Start it again with `sa container start`, then open a shell with `sa container shell`.
+Start it again with `sa container start`, then open a shell with `sa container shell`, or reopen the checkout in VS Code and select **Dev Containers: Reopen in Container**.
 
 ## Next steps
 

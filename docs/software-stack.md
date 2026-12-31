@@ -1,6 +1,6 @@
 # Software Stack
 
-Start with the [stack quickstart](quickstart.md) to install the CLI and initialize the workspace. Use `sa container` for the development container. To run prebuilt solution images, use the Docker Compose workflow below.
+Start with the [stack quickstart](quickstart.md) to install the CLI and initialize the workspace. Use `sa container` for the [development container](containers/devcontainer.md). To run prebuilt solution images, use the Docker Compose workflow below.
 
 ## Solution container presets
 
