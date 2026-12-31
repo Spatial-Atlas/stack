@@ -1,3 +1,5 @@
+//! Exercise workspace setup with temporary homes and local Git remotes.
+
 use super::*;
 use tempfile::tempdir;
 
@@ -5,6 +7,7 @@ const TRACKED_FILE: &str = "README.md";
 
 /// Run Git without relying on the developer's identity or configuration.
 fn run_git(repo_dir: &Path, args: &[&str]) {
+    // Clear inherited Git overrides and provide a test identity for fixture commits.
     let status = Command::new("git")
         .current_dir(repo_dir)
         .env_clear()
@@ -35,6 +38,7 @@ fn create_local_remotes(remotes_dir: &Path) -> String {
         run_git(&repo_dir, &["add", TRACKED_FILE]);
         run_git(&repo_dir, &["commit", "--quiet", "-m", "Initial commit"]);
     }
+    // File URLs exercise cloning without network access or GitHub credentials.
     format!("file://{}", remotes_dir.display())
 }
 
@@ -68,6 +72,7 @@ fn creates_workspace_directories() {
 
     create_directories(&workspace_dir).unwrap();
 
+    // Setup must not recreate the retired web directory.
     assert!(!workspace_dir.join("web").exists());
     for name in WORKSPACE_DIRECTORIES {
         assert!(workspace_dir.join(name).is_dir(), "missing {name}");
@@ -206,6 +211,7 @@ fn rejects_unexpected_git_origins() {
     let local_repos_url = create_local_remotes(workspace_dir.path());
     ensure_checkout(workspace_dir.path(), REPO, &local_repos_url).unwrap();
     let config = workspace_dir.path().join(REPO).join(".git/config");
+    // Capture the remote configuration to detect mutation on the rejection path.
     let original = fs::read(&config).unwrap();
 
     let error = ensure_checkout(
@@ -243,6 +249,7 @@ fn exports_workspace_path() {
         .prefix("test home ")
         .tempdir()
         .unwrap();
+    // Shell metacharacters must remain literal when the generated environment is sourced.
     let workspace = home.path().join("Sam's files $(echo unsafe) $HOME");
     configure_bash(home.path(), &workspace).unwrap();
 
@@ -272,6 +279,7 @@ fn sources_environment_only_once() {
     const ORIGINAL: &str = "export EDITOR=vim";
     fs::write(&bashrc, ORIGINAL).unwrap();
 
+    // Repeat setup to ensure it adds only one managed source line.
     configure_bash(home.path(), &home.path().join(WORKSPACE_NAME)).unwrap();
     configure_bash(home.path(), &home.path().join(WORKSPACE_NAME)).unwrap();
 
@@ -309,6 +317,7 @@ fn reports_duplicates_without_rewriting_bashrc() {
     // Expect one warning each for repeated sourcing, an inline export and changed settings.
     assert_eq!(find_duplicates(&contents, 2, home.path(), true).len(), 3);
     configure_bash(home.path(), home.path()).unwrap();
+    // Consolidation removes duplicate managed lines while preserving the user export.
     assert_eq!(fs::read_to_string(bashrc).unwrap(), format!("export {WORKSPACE_ENV_VAR}=/other\n{source_line}\n"));
 }
 
