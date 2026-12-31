@@ -2,6 +2,7 @@ mod config;
 mod container;
 mod env;
 mod init;
+mod record;
 mod workspace_utils;
 
 #[cfg(test)]
@@ -27,6 +28,12 @@ struct Cli {
 
 #[derive(clap::Subcommand)]
 enum Commands {
+    /// Record Wayfinder SLAM outputs to an MCAP bag (run in a sourced ROS environment)
+    Record {
+        /// Output bag directory
+        #[arg(short, long, value_name = "PATH")]
+        output: PathBuf,
+    },
     /// Manage the development container
     Container {
         #[command(subcommand)]
@@ -78,6 +85,7 @@ fn main() -> ExitCode {
 
     // Execute the selected command and attach context for error reporting.
     let result = match cli.command {
+        Commands::Record { output } => record::run(output).context("Recording failed"),
         Commands::Container { command } => container::run(command).context("Container command failed"),
         Commands::Env => env::run().context("Cannot show environment"),
         Commands::Init { workspace } => init::run(workspace).context("Workspace setup failed"),

@@ -1,0 +1,4 @@
+<launch>
+  <!-- Optional live visualizer; start alongside either Wayfinder workbench. -->
+  <node name="wayfinder_rerun" pkg="slam_ros2" exec="rerun_visualizer.py" output="screen" />
+</launch>

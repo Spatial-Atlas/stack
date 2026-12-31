@@ -85,6 +85,13 @@ FROM middleware-ros2-stage AS devel
 COPY infrastructure/containers/scripts/install_ros2_development_tools.sh /tmp/scripts/
 RUN bash /tmp/scripts/install_ros2_development_tools.sh
 
+# The ROS guide's Python node uses the SDK; the SDK also provides the Rust viewer.
+# 0.39 supports Python 3.10 on the Humble/Jetson image.
+RUN apt install -y --no-install-recommends python3-venv ros-${ROS_DISTRO}-sensor-msgs-py && \
+    python3 -m venv --system-site-packages /opt/wayfinder-rerun && \
+    /opt/wayfinder-rerun/bin/pip install 'rerun-sdk==0.39.0' && \
+    ln -s /opt/wayfinder-rerun/bin/rerun /usr/local/bin/rerun
+
 # Labels
 LABEL description="ROS2 Development Container (${TARGETARCH} micro-architecture)"
 LABEL org.opencontainers.image.source https://github.com/spatial-atlas/stack
