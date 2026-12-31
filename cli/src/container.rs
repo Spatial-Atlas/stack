@@ -72,7 +72,7 @@ fn build_devcontainer_command(subcommand: &str) -> Result<ProcessCommand> {
     Ok(process)
 }
 
-/// Build a Docker lifecycle command for the fixed name in devcontainer.json.
+/// Build a Docker lifecycle command for the fixed name in .devcontainer/devcontainer.compose.yaml.
 fn build_docker_container_command(subcommand: &str) -> ProcessCommand {
     let mut process = ProcessCommand::new("docker");
     process.args(["container", subcommand, "dev_container"]);

@@ -6,13 +6,14 @@ For prebuilt workstation and robot containers, see [Software Stack](software-sta
 
 ## General
 
-- [CLI: installation, commands, development, and releases](cli/README.md)
+- [Command-Line Interface (CLI)](cli/README.md)
 - [Software Stack](software-stack.md)
 - Compilation
   - [Building packages](compilation/build-packages.md)
   - [C++ packaging](compilation/cpp-packaging.md)
 - Containers
   - [Building Docker images](containers/build-images.md)
+  - [Development container](containers/devcontainer.md)
 
 ## Wayfinder
 

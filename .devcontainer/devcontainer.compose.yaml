@@ -1,0 +1,93 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: devcontainer.Dockerfile
+    # Keep this name in sync with the sa CLI's container lifecycle commands.
+    container_name: dev_container
+
+    # Use a non-root user for better security and file ownership.
+    user: sa-user
+    working_dir: /home/sa-user/workspace
+    # Keep the container running for interactive development.
+    command: ["sleep", "infinity"]
+
+    # Share the host's process namespace so tools like htop show all processes.
+    pid: host
+    # Allow performance monitoring and ptrace for debugging and profiling tools.
+    cap_add:
+      - PERFMON
+      - SYS_PTRACE
+    # Share the host's network with the container.
+    network_mode: host
+    # Allow GPU access.
+    gpus: all
+    runtime: nvidia
+    # Increase shared memory size to prevent well-known PyTorch & CUDA issues.
+    shm_size: 2g
+    # Allow unlimited core dumps for post-mortem debugging when applications crash.
+    ulimits:
+      core: -1
+
+    environment:
+      DISPLAY: "${DISPLAY}"
+      NVIDIA_VISIBLE_DEVICES: "all"
+      NVIDIA_DRIVER_CAPABILITIES: "all"
+      CMAKE_TOOLCHAIN_FILE: /home/sa-user/workspace/source/infrastructure/compilation/cpp/toolchain.cmake
+      CMAKE_PRESETS_FILE: /home/sa-user/workspace/source/infrastructure/compilation/cpp/CMakePresets.json
+      CMAKE_PREFIX_PATH: /home/sa-user/workspace/build/plain_ws/install
+      MIDDLEWARE: ROS2
+
+    # Bind sources must exist; do not silently create missing host directories.
+    volumes:
+      # Mount the repository; relative paths are resolved from this Compose file.
+      - type: bind
+        source: ..
+        target: /home/sa-user/workspace
+        bind:
+          create_host_path: false
+      # Share the local time setting (read-only).
+      - type: bind
+        source: /etc/localtime
+        target: /etc/localtime
+        read_only: true
+        bind:
+          create_host_path: false
+      # (Optional) Datasets directory. Remove this mount if unused.
+      - type: bind
+        source: ${SPATIAL_ATLAS_DIR_PATH:?Set SPATIAL_ATLAS_DIR_PATH to the host data directory}/datasets
+        target: /home/sa-user/workspace/datasets
+        bind:
+          create_host_path: false
+      # (Optional) Codex directory to preserve task history. Remove if unused.
+      - type: bind
+        source: ${HOME:?Set HOME}/.codex
+        target: /home/sa-user/.codex
+        bind:
+          create_host_path: false
+      # (Optional) Loki-shell directory for an enhanced terminal experience. Remove if unused.
+      - type: bind
+        source: ${HOME:?Set HOME}/.loki-shell
+        target: /home/sa-user/.loki-shell
+        bind:
+          create_host_path: false
+      # (Optional) Core dumps directory. Remove if unused.
+      - type: bind
+        source: /var/lib/coredumps
+        target: /var/lib/coredumps
+        bind:
+          create_host_path: false
+      # (Optional) Support running GUIs inside the container.
+      - type: bind
+        source: /tmp/.X11-unix
+        target: /tmp/.X11-unix
+        bind:
+          create_host_path: false
+      # (Optional) Share direct rendering infrastructure for rviz, Gazebo, etc. (read-only).
+      # Reference: https://robotics.stackexchange.com/a/29295
+      - type: bind
+        source: /dev/dri
+        target: /dev/dri
+        read_only: true
+        bind:
+          create_host_path: false

@@ -1,62 +1,15 @@
 {
 	// For quick reference: https://containers.dev/implementors/json_reference/
-	// 1. Define the container name and build settings.
+	// Container build, runtime settings, environment, and mounts live in Compose.
+	// Setup and usage: ../docs/containers/devcontainer.md
 	"name": "Dev Container",
-	"build": {
-		"dockerfile": "Dockerfile"
-	},
-	// 2. Define the workspace mount point and default folder.
-	"workspaceMount": "source=${localWorkspaceFolder},target=/home/sa-user/workspace,type=bind",
+	"dockerComposeFile": "devcontainer.compose.yaml",
+	"service": "dev",
 	"workspaceFolder": "/home/sa-user/workspace",
-	// 3. Use 'runArgs' to pass arguments to the container.
-	"runArgs": [
-		"--name",
-		"dev_container",
-		// Share the host's process namespace with the container to allow tools like 'htop' to show all processes.
-		"--pid=host",
-		// Allow the container to use the host's performance monitoring and ptrace capabilities, which are required for debugging and profiling tools.
-		"--cap-add=PERFMON",
-		"--cap-add=SYS_PTRACE",
-		// Share the host's network with the container.
-		"--network=host",
-		// Allow GPU access.
-		"--gpus=all",
-		"--runtime=nvidia",
-		// Increase shared memory size to prevent well-known Pytorch & CUDA issues.
-		"--shm-size=2g",
-		// // Set ulimit for core dumps to unlimited to allow generating core dumps when applications crash, which is essential for post-mortem debugging.
-		"--ulimit",
-		"core=-1"
-	],
-	// 4. Use 'containerEnv' to set environment variables inside the container.
-	"containerEnv": {
-		"DISPLAY": "${localEnv:DISPLAY}",
-		"NVIDIA_VISIBLE_DEVICES": "all",
-		"NVIDIA_DRIVER_CAPABILITIES": "all",
-		"CMAKE_TOOLCHAIN_FILE": "/home/sa-user/workspace/source/infrastructure/compilation/cpp/toolchain.cmake",
-		"CMAKE_PRESETS_FILE": "/home/sa-user/workspace/source/infrastructure/compilation/cpp/CMakePresets.json",
-		"CMAKE_PREFIX_PATH": "/home/sa-user/workspace/build/plain_ws/install",
-		"MIDDLEWARE": "ROS2"
-	},
-	// 5. Use 'mounts' to make a list of local directories available inside the container. More info: https://code.visualstudio.com/remote/advancedcontainers/add-local-file-mount
-	"mounts": [
-		// (Optional) Datasets directory.
-		"source=${localEnv:SPATIAL_ATLAS_DIR_PATH}/datasets,target=/home/sa-user/workspace/datasets,type=bind",
-		// (Optional) Codex directory to preserve task history.
-		"source=${localEnv:HOME}/.codex,target=/home/sa-user/.codex,type=bind",
-		// (Optional) Loki-shell directories for enhanced terminal experience.
-		"source=${localEnv:HOME}/.loki-shell,target=/home/sa-user/.loki-shell,type=bind",
-		// // (Optional) Core dumps directory
-		"source=/var/lib/coredumps,target=/var/lib/coredumps,type=bind",
-		// Support running GUIs inside the container.
-		"source=/tmp/.X11-unix/,target=/tmp/.X11-unix/,type=bind",
-		// Share local time setting. (read-only)
-		"source=/etc/localtime,target=/etc/localtime,type=bind,ro",
-		// Share direct rendering infrastructure to enable launching rviz, Gazebo, etc. (read-only)
-		// Reference: https://robotics.stackexchange.com/a/29295
-		"source=/dev/dri,target=/dev/dri,type=bind,ro"
-	],
-	// 6. Features to add to the Dev Container. More info: https://containers.dev/implementors/features
+	// Compose supplies the keep-alive command; stop the service when closing the dev container.
+	"overrideCommand": false,
+	"shutdownAction": "stopCompose",
+	// Features to add to the Dev Container. More info: https://containers.dev/implementors/features
 	"features": {
 		// Create a non-root user to match the host user.
 		"ghcr.io/devcontainers/features/common-utils:2": {
@@ -73,7 +26,7 @@
 		// git lfs for large datasets
 		// "ghcr.io/devcontainers/features/git-lfs:1": {}
 	},
-	// 7. Configure tool-specific properties for VS Code.
+	// Configure tool-specific properties for VS Code.
 	"customizations": {
 		"vscode": {
 			"extensions": [
@@ -119,11 +72,11 @@
 			}
 		}
 	},
-	// 8. Use a non-root user for better security and file ownership
-	"containerUser": "sa-user",
+	// Use a non-root user for editor tools and match the host UID.
+	// The container user is configured in Compose.
 	"remoteUser": "sa-user",
 	"updateRemoteUserUID": true,
-	// 9. Commands to run after the container is created
+	// Commands to run after the container is created
 	"postCreateCommand": [
 		".devcontainer/scripts/post_create.sh"
 	]
