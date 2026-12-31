@@ -1,18 +1,12 @@
 # Spatial Atlas CLI
 
-## Pre-requisites
+## Pre-requisites (Host)
 
 ### Install Rust tooling
 
-Run the [official Rust installer](https://rust-lang.org/tools/install/) and choose the default installation.
+On a host without Rust, run the [official Rust installer](https://rust-lang.org/tools/install/) and choose the default installation.
 
-By default, rustup configures your shell to load Cargo in future sessions. Load it in the current terminal and verify that Rust is 1.90 or newer.
-
-```sh
-. "$HOME/.cargo/env"
-rustc --version
-cargo --version
-```
+`rustup` configures your shell to load Cargo (the Rust package manager) in future sessions.
 
 ## Building and testing
 

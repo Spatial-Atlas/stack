@@ -1,3 +1,5 @@
+//! Check environment reporting through the compiled CLI with controlled shell variables.
+
 use std::{fs, process::Command};
 use tempfile::tempdir;
 
@@ -52,6 +54,7 @@ fn warns_for_unset_and_empty_workspace() {
 fn ignores_saved_workspace_even_in_verbose_mode() {
     const SAVED: &str = "/saved";
     let home = tempdir().unwrap();
+    // A saved configuration alone must not be treated as an active shell environment.
     let file = home.path().join("Spatial-Atlas/env.bash");
     fs::create_dir_all(file.parent().unwrap()).unwrap();
     fs::write(file, format!("export {WORKSPACE_VAR}='{SAVED}'\n")).unwrap();
