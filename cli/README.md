@@ -13,27 +13,95 @@ The installer downloads the repository’s latest GitHub Release and puts `sa` i
 
 ### Additional tools
 
-Complete these steps on the Ubuntu host before running the Spatial Atlas CLI, even if you have already installed it.
+Complete these steps on the Ubuntu host before using `sa init` or `sa container`. Skip installation steps for tools already installed and working.
 
 #### 1. Install Docker Engine
 
-Follow the [Docker Engine installation guide](https://docs.docker.com/engine/install/)
-for your platform.
+We suggest following [Docker’s official Ubuntu instructions](https://docs.docker.com/engine/install/ubuntu/#install-using-the-apt-repository), available below.
 
-Then, check that `docker info` works as your regular user. If you get a permission error, review [Docker’s Linux post-installation steps](https://docs.docker.com/engine/install/linux-postinstall/). Membership in the `docker` group grants root-level privileges.
+Configure Docker’s official Apt repository:
+
+```sh
+sudo apt update
+sudo apt install ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+sudo apt update
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+Check that Docker is running:
+
+```sh
+sudo systemctl status docker
+```
+
+If it is not running, start it with `sudo systemctl start docker`. Verify the installation:
+
+```sh
+sudo docker run hello-world
+```
+
+Allow your regular user to run Docker using the [official post-installation steps](https://docs.docker.com/engine/install/linux-postinstall/). Membership in the `docker` group grants root-level privileges.
+
+```sh
+sudo groupadd docker
+```
+
+Skip group creation if the `docker` group already exists. Add your user:
+
+```sh
+sudo usermod -aG docker $USER
+```
+
+Log out and log back in to apply the group change, or activate it in a new shell now:
+
+```sh
+newgrp docker
+```
+
+Verify access without `sudo`:
+
+```sh
+docker run hello-world
+```
 
 #### 2. Install Git
 
-`sa init` clones the public repository over HTTPS. Existing checkouts with either the HTTPS or SSH origin are accepted.
+Following [Git’s official Linux installation instructions](https://git-scm.com/install/linux.html), install the Ubuntu package:
 
 ```sh
+sudo apt update
 sudo apt install git
 git --version
 ```
 
+`sa init` clones the public repository over HTTPS. Existing checkouts with either the HTTPS or SSH origin are accepted.
+
 #### 3. Install the Dev Container CLI
 
-Install the [Dev Container CLI](https://github.com/devcontainers/cli#installation) on the host to use the container commands.
+Use the installer from the [official Dev Container CLI repository](https://github.com/devcontainers/cli#install-script). It supports Linux x86-64 and ARM64 and bundles Node.js, so a separate Node.js installation is unnecessary.
+
+Download the script, review it, then run it as your regular user:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/devcontainers/cli/main/scripts/install.sh -o install-devcontainer.sh
+sh install-devcontainer.sh
+echo 'export PATH="$HOME/.devcontainers/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+devcontainer --version
+```
 
 ## Commands
 
@@ -63,12 +131,12 @@ to print the current configuration of the Spatial Atlas Workspace.
 
 After `sa init`, reload `~/.bashrc` and run:
 
-```sh
-sa container start   # Create or start the container
-sa container shell   # Open a Bash shell in the running container
-sa container stop
-sa container remove  # Remove the stopped container
-```
+| Command | Description |
+| --- | --- |
+| `sa container start` | Create or start the container. |
+| `sa container shell` | Open a Bash shell in the running container. |
+| `sa container stop` | Stop the container. |
+| `sa container remove` | Remove the stopped container. |
 
 ### Host maintenance and debugging
 
@@ -77,11 +145,11 @@ Run these commands on the host when needed. Docker pruning affects unused resour
 To prune unused containers, images, volumes and build cache without prompts:
 
 ```sh
-docker container prune --force
-docker image prune --all --force
-docker volume prune --force
-docker builder prune --all --force
-docker system prune --all --force
+docker container prune
+docker image prune --all
+docker volume prune --all
+docker builder prune --all
+docker system prune --all
 ```
 
 Alternatively, prune volumes, containers and images with confirmation:
