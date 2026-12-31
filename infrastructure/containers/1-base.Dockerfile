@@ -111,6 +111,14 @@ COPY infrastructure/containers/scripts/install_development_tools.sh /tmp/scripts
 COPY infrastructure/containers/scripts/install_intel_vtune.sh /tmp/scripts/
 RUN bash /tmp/scripts/install_development_tools.sh "${TARGETARCH}"
 
+# Install fzf for all development images, retaining the per-user shell integration.
+USER sa-user
+RUN git clone --depth 1 https://github.com/junegunn/fzf.git /home/sa-user/.fzf \
+    && /home/sa-user/.fzf/install --all --no-update-rc
+
+# Subsequent foundation layers install system packages as root.
+USER root
+
 # Clean up the package manager's cache after installing software.
 RUN rm -rf /var/lib/apt/lists/*
 

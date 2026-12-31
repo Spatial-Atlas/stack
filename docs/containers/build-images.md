@@ -33,6 +33,7 @@ The build type applies to libraries compiled from source. An explicit `--build-t
 | Google Benchmark | ✅ | |
 | Python development tools | ✅ | |
 | UV | ✅ | |
+| fzf | ✅ | |
 | Intel VTune (AMD64 only) | ✅ | |
 | Build type | `RelWithDebInfo` | `Release` |
 
@@ -44,6 +45,10 @@ The foundation script builds both `devel` and `production` targets from
 Each ROS 2 target inherits its matching base image. Only the development
 targets copy and run the installation scripts for development tools and
 `rosbags`. Both ROS 2 targets still include ROS Desktop, ros-dev-tools and colcon.
+
+Rebuild and publish the foundation images before rebuilding devcontainers that use the registry images.
+
+Note: The OS foundation creates `sa-user` with UID/GID 1000 to match the common first-user IDs on Linux hosts and preserve ownership of bind-mounted workspace files. Ubuntu 24.04 base images may already allocate those IDs to the default `ubuntu` account; leaving it in place would give `sa-user` different IDs and block remapping to host UID 1000, causing workspace write failures. See [devcontainers/images#1056](https://github.com/devcontainers/images/issues/1056). We remove that account when present, explicitly assign UID/GID 1000 to `sa-user`, and fail if another account still occupies either ID. Dev Containers continues to match the user to the host UID at startup for hosts with different IDs.
 
 ## Build
 
