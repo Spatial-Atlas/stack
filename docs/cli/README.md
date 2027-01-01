@@ -32,10 +32,13 @@ After `sa init`, reload `~/.bashrc` and run:
 
 | Command | Description |
 | --- | --- |
-| `sa container start` | Create or start the container. |
-| `sa container shell` | Open a Bash shell in the running container. |
-| `sa container stop` | Stop the container. |
-| `sa container remove` | Remove the stopped container. |
+| `sa container dev start` | Create or start the container. |
+| `sa container dev recreate` | Recreate the container and run its setup. |
+| `sa container dev shell` | Open a Bash shell in the running container. |
+| `sa container dev stop` | Stop the container. |
+| `sa container dev remove` | Remove the stopped container. |
+
+Recreating the container discards changes stored inside it. Bind-mounted host files remain in place, and the post-create setup runs again.
 
 ### Host maintenance and debugging
 
@@ -98,7 +101,7 @@ The installer downloads the repository’s latest GitHub Release and puts `sa` i
 
 ### Additional tools
 
-Complete these steps on the Ubuntu host before using `sa init` or `sa container`. Skip installation steps for tools already installed and working.
+Complete these steps on the Ubuntu host before using `sa init` or `sa container dev`. Skip installation steps for tools already installed and working.
 
 #### 1. Install Docker Engine
 

@@ -17,6 +17,6 @@ cd "$SPATIAL_ATLAS_DIR_PATH/stack"
 docker compose -f .devcontainer/devcontainer.compose.yaml config --quiet
 ```
 
-For editor integration, open that checkout in VS Code from the initialized host terminal and use **Dev Containers: Rebuild and Reopen in Container** after changing the configuration. Continue using `sa container start` for the CLI workflow; plain `docker compose up` does not install Dev Container features, match the host UID, or run the post-create setup.
+For editor integration, open that checkout in VS Code from the initialized host terminal and use **Dev Containers: Rebuild and Reopen in Container** after changing the configuration. Continue using `sa container dev start` for the CLI workflow; plain `docker compose up` does not install Dev Container features, match the host UID, or run the post-create setup.
 
 For prebuilt workstation and robot deployment containers, see [Software Stack](../software-stack.md).

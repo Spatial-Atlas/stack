@@ -78,7 +78,9 @@ fn main() -> ExitCode {
 
     // Execute the selected command and attach context for error reporting.
     let result = match cli.command {
-        Commands::Container { command } => container::run(command).context("Container command failed"),
+        Commands::Container { command } => {
+            container::run(command).context("Container command failed")
+        }
         Commands::Env => env::run().context("Cannot show environment"),
         Commands::Init { workspace } => init::run(workspace).context("Workspace setup failed"),
     };
