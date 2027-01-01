@@ -2,7 +2,7 @@
 
 ## 1. Start a solution container
 
-Complete the [stack quickstart](../../quickstart.md) for CLI and workspace setup, then follow [Software Stack](../../software-stack.md#start-a-solution-container) to start a prebuilt workstation or robot solution container. The development container managed by `sa container` is a separate environment.
+Complete the [stack quickstart](../../quickstart.md) for CLI and workspace setup, then follow [Software Stack](../../software-stack.md#start-a-solution-container) to start a prebuilt workstation or robot solution container. The development container managed by `sa container dev` is a separate environment.
 
 The commands below run **inside the solution container** and require your customer-specific `wayfinder_<customer-name>` packages. Replace `<customer-name>` with your package suffix.
 

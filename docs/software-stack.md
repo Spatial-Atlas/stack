@@ -1,6 +1,6 @@
 # Software Stack
 
-Start with the [stack quickstart](quickstart.md) to install the CLI and initialize the workspace. Use `sa container` for the [development container](containers/devcontainer.md). To run prebuilt solution images, use the Docker Compose workflow below.
+Start with the [stack quickstart](quickstart.md) to install the CLI and initialize the workspace. Use `sa container dev` for the [development container](containers/devcontainer.md). To run prebuilt solution images, use the Docker Compose workflow below.
 
 ## Solution container presets
 
@@ -17,7 +17,7 @@ The Jetson presets target Jetson hardware, rather than generic ARM64 hosts. GPU 
 
 ## Start a solution container
 
-Run these commands in a **Bash terminal on the host**, after `sa init`. Stop the development container with `sa container stop` first if it is running, to avoid running both environments on the shared host network.
+Run these commands in a **Bash terminal on the host**, after `sa init`. Stop the development container with `sa container dev stop` first if it is running, to avoid running both environments on the shared host network.
 
 ```sh
 source ~/.bashrc

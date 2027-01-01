@@ -103,13 +103,18 @@ fn configure_bash(home: &Path, workspace: &Path) -> Result<()> {
     let changed = existing
         .as_deref()
         .is_some_and(|bytes| bytes != environment.as_bytes());
-    
+
     // The marker identifies the line managed by sa across workspace changes.
     let marker = " # spatial-atlas env";
     let legacy_source = r#"source "$HOME/.config/spatial-atlas/env.bash""#;
-    let env_path = env_file.to_str().context("Environment path must be UTF-8")?;
+    let env_path = env_file
+        .to_str()
+        .context("Environment path must be UTF-8")?;
     let bash_source = format!("source '{}'{}", env_path.replace('\'', r"'\''"), marker);
-    let source_count = contents.lines().filter(|line| line.ends_with(marker)).count();
+    let source_count = contents
+        .lines()
+        .filter(|line| line.ends_with(marker))
+        .count();
     for warning in find_duplicates(&contents, source_count, workspace, changed) {
         cliclack::log::warning(warning)?;
     }
@@ -195,7 +200,6 @@ fn find_duplicates(
     }
     warnings
 }
-
 
 /// Create missing workspace folders and leave their existing contents untouched.
 fn create_directories(workspace_dir: &Path) -> Result<()> {
