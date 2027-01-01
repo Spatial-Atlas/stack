@@ -2,7 +2,7 @@
 
 ## 1. Start a solution container
 
-Complete the [stack quickstart](../../quickstart.md) for CLI and workspace setup, then follow [Software Stack](../../software-stack.md#start-a-solution-container) to start a prebuilt workstation or robot solution container. The development container managed by `sa container dev` is a separate environment.
+Complete the [stack quickstart](../../quickstart.md) for CLI and workspace setup, then follow [the runtime container CLI instructions](../../cli/README.md#manage-a-runtime-container) to start a prebuilt workstation or robot container. The development container managed by `sa container dev` is a separate environment.
 
 The commands below run **inside the solution container** and require your customer-specific `wayfinder_<customer-name>` packages. Replace `<customer-name>` with your package suffix.
 
@@ -69,7 +69,7 @@ ros2 launch wayfinder_<customer-name> robot.xml
 
 The RViz dashboard provides a 3D view of the active SLAM outputs, including trajectory, map point cloud, and estimated rigid-body transformations.
 
-![RViz Spatial Atlas Dashboard](./pictures/RViz-SpatialAtlas-Dashboard.png)
+![RViz Spatial Atlas Dashboard](../../pictures/RViz-SpatialAtlas-Dashboard.png)
 
 RViz file:
 - `Foxglove-SpatialAtlas-Dashboard.rviz`
@@ -85,7 +85,7 @@ ros2 launch foxglove_bridge foxglove_bridge_launch.xml
 
 The Foxglove dashboard provides a synchronized operational view for runtime monitoring of trajectory, transforms, and map.
 
-![Foxglove Spatial Atlas Dashboard](./pictures/Foxglove-SpatialAtlas-Dashboard.png)
+![Foxglove Spatial Atlas Dashboard](../../pictures/Foxglove-SpatialAtlas-Dashboard.png)
 
 
 Foxglove file:

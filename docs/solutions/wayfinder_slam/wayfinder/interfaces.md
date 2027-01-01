@@ -50,7 +50,7 @@ Notes:
 
 The `wayfinder_api` package provides a stable integration surface on top of ROS2 services/topics.
 
-![Wayfinder System API](../pictures/system_api.png)
+![Wayfinder System API](../../../pictures/system_api.png)
 
 High-level API capabilities:
 - Fetching data in "consumable" types (e.g. obtaining a TransformSe3 instead of a low-level ROS2 message).

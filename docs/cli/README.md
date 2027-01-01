@@ -40,6 +40,33 @@ After `sa init`, reload `~/.bashrc` and run:
 
 Recreating the container discards changes stored inside it. Bind-mounted host files remain in place, and the post-create setup runs again.
 
+### Manage a runtime container
+
+After `sa init`, reload `~/.bashrc` and choose a preset from the [container presets](../software-stack.md#runtime-container-presets). Each command requires a preset:
+
+| Command | Description |
+| --- | --- |
+| `sa container runtime pull --preset <PRESET>` | Pull the preset's image without changing a running container. |
+| `sa container runtime start --preset <PRESET>` | Create or start the container in the background. |
+| `sa container runtime shell --preset <PRESET>` | Open a Bash shell in the running container. |
+| `sa container runtime stop --preset <PRESET>` | Stop the container. |
+| `sa container runtime remove --preset <PRESET>` | Remove the stopped container without a confirmation prompt. |
+
+| Option | Description |
+| --- | --- |
+| `--preset <PRESET>` | Required. Selects a service from the runtime Compose configuration. It can appear before or after the command. |
+| `-v`, `--verbose` | Enable verbose CLI output. |
+| `-h`, `--help` | Show help for the selected command. |
+
+For example, start a workstation container and open a shell with:
+
+```sh
+sa container runtime start --preset workstation_deployment_amd64
+sa container runtime shell --preset workstation_deployment_amd64
+```
+
+Removing a container discards changes in its writable layer; bind-mounted host files remain in place. Pulling an image does not change an already running container.
+
 ### Host maintenance and debugging
 
 Run these commands on the host when needed.
@@ -101,7 +128,7 @@ The installer downloads the repository’s latest GitHub Release and puts `sa` i
 
 ### Additional tools
 
-Complete these steps on the Ubuntu host before using `sa init` or `sa container dev`. Skip installation steps for tools already installed and working.
+Complete these steps on the Ubuntu host before using `sa init` or `sa container`. Skip installation steps for tools already installed and working.
 
 #### 1. Install Docker Engine
 

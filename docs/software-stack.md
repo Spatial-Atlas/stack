@@ -1,62 +1,38 @@
 # Software Stack
 
-Start with the [stack quickstart](quickstart.md) to install the CLI and initialize the workspace. Use `sa container dev` for the [development container](containers/devcontainer.md). To run prebuilt solution images, use the Docker Compose workflow below.
+## Containers
 
-## Solution container presets
+The Spatial Atlas stack is containerized. Images are distributed through the GitHub Container Registry (`ghcr.io`).
 
-The shared [Docker Compose file](../infrastructure/containers/spatial_atlas.compose.yaml) defines workstation and robot services. Images are distributed through GitHub Container Registry (`ghcr.io`).
+The hierarchy of containers is shown in the picture below:
 
-| Service | Target | Usage |
-| --- | --- | --- |
-| `workstation_deployment_amd64` | x86-64 | Dataset playback and simulation, with dataset and X11 mounts. |
-| `workstation_deployment_jetson` | NVIDIA Jetson | Dataset playback and simulation, with dataset and X11 mounts. |
-| `robot_deployment_amd64` | x86-64 | On-robot deployment. |
-| `robot_deployment_jetson` | NVIDIA Jetson | On-robot deployment. |
+![Spatial Atlas container hierarchy](pictures/container-hierarchy.png)
+
+There is an 'OS' layer that's built at the start. Then, we extend it by adding middleware-agnostic libraries and tools in a 'base' layer. Last, we finalize by integrating middleware (ROS1/ROS2).
+
+### Development container
+
+The [development container](containers/devcontainer.md) is made for writing software. Its [Compose configuration](../.devcontainer/devcontainer.compose.yaml) mounts the repository; the Dev Container configuration provides editor integration, tools, and workspace setup when created.
+
+Docker names the development container `dev_container`. The development container can be managed with `sa container dev` (see [development container commands](cli/README.md#manage-the-development-container)).
+
+### Runtime containers
+
+Runtime containers provide environments for running the Spatial Atlas stack. They support multiple presets, which are defined in the [runtime Compose file](../infrastructure/containers/runtime.compose.yaml).
+
+
+| Preset | Docker container name | Target | Usage |
+| --- | --- | --- | --- |
+| `workstation_deployment_amd64` | `spatial-atlas-workstation-deployment-amd64` | x86-64 | Dataset playback and simulation, with dataset and X11 mounts. |
+| `workstation_deployment_jetson` | `spatial-atlas-workstation-deployment-jetson` | NVIDIA Jetson | Dataset playback and simulation, with dataset and X11 mounts. |
+| `robot_deployment_amd64` | `spatial-atlas-robot-deployment-amd64` | x86-64 | On-robot deployment. |
+| `robot_deployment_jetson` | `spatial-atlas-robot-deployment-jetson` | NVIDIA Jetson | On-robot deployment. |
 
 The Jetson presets target Jetson hardware, rather than generic ARM64 hosts. GPU runtime options in the Compose file are commented out; enable them if your deployment needs NVIDIA GPU access.
 
-## Start a solution container
+The runtime containers can be managed with `sa container runtime` (see [runtime container commands](cli/README.md#manage-a-runtime-container)).
 
-Run these commands in a **Bash terminal on the host**, after `sa init`. Stop the development container with `sa container dev stop` first if it is running, to avoid running both environments on the shared host network.
-
-```sh
-source ~/.bashrc
-cd "$SPATIAL_ATLAS_DIR_PATH/stack"
-export COMPOSE_FILE="$PWD/infrastructure/containers/spatial_atlas.compose.yaml"
-export SA_SERVICE=workstation_deployment_amd64
-
-docker compose pull "$SA_SERVICE"
-docker compose up -d "$SA_SERVICE"
-docker compose exec "$SA_SERVICE" bash
-```
-
-Choose `SA_SERVICE` from the table above for your hardware and deployment. Run the exports in each host terminal where you use Compose. If pulling reports an authorization error, use `docker login ghcr.io` with credentials authorized for the image, then retry.
-
-The workspace variable `SPATIAL_ATLAS_DIR_PATH` is required by the Compose file. Workstation services mount `$SPATIAL_ATLAS_DIR_PATH/datasets` at `/home/sa-user/workspace/datasets`; put datasets in the host directory and use the container path when launching applications.
-
-The container stays running for interactive use; starting it does not launch Wayfinder. Continue with the [Wayfinder SLAM quickstart](solutions/wayfinder_slam/quickstart.md#2-run-wayfinder) to launch the application.
-
-### Open another shell
-
-From a host terminal with the Compose variables above set:
-
-```sh
-docker compose exec "$SA_SERVICE" bash
-```
-
-### Stop the container
-
-Exit the container shell, then run on the host:
-
-```sh
-docker compose stop "$SA_SERVICE"
-```
-
-### User credentials
-
-The default user within the solution containers is `sa-user`, and the password is `spatialatlas`.
-
-## Build directories inside container
+### Build directories inside containers
 
 Inside the container workspace (`/home/sa-user/workspace`), build artifacts are split by stack layer:
 
