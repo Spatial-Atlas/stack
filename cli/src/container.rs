@@ -1,6 +1,6 @@
 //! Development and runtime container lifecycle commands.
 
-use crate::config::WORKSPACE_ENV_VAR;
+use crate::config::host::WORKSPACE_ENV_VAR;
 use anyhow::{Context, Result, ensure};
 use std::{env, path::PathBuf, process::Command as ProcessCommand};
 
@@ -126,7 +126,7 @@ fn build_runtime_command(
     let workspace_path = env::var_os(WORKSPACE_ENV_VAR)
         .filter(|value| !value.is_empty())
         .context(format!(
-            "{WORKSPACE_ENV_VAR} is unset or empty. Run sa init and reload ~/.bashrc"
+            "{WORKSPACE_ENV_VAR} is unset or empty. Run sa host init and reload ~/.bashrc"
         ))?;
     let compose_file =
         PathBuf::from(workspace_path).join("stack/infrastructure/containers/runtime.compose.yaml");
@@ -176,7 +176,7 @@ fn build_devcontainer_command(
     let workspace_path = env::var_os(WORKSPACE_ENV_VAR)
         .filter(|value| !value.is_empty())
         .context(format!(
-            "{WORKSPACE_ENV_VAR} is unset or empty. Run sa init and reload ~/.bashrc"
+            "{WORKSPACE_ENV_VAR} is unset or empty. Run sa host init and reload ~/.bashrc"
         ))?;
 
     // Build the repository and config paths based on the workspace.

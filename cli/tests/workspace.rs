@@ -8,7 +8,7 @@ use tempfile::{TempDir, tempdir};
 
 const CORE: &str = "workspace/build/plain_ws/build";
 const ROS: &str = "workspace/build/ros2_ws";
-const MINIMAL: &str = "build.core.packages = ['logging', 'slam']";
+const MINIMAL: &str = "core.packages = ['logging', 'slam']\nros2.packages_skip = []";
 const CONFIG: &str = "workspace/source/sa-build.toml";
 const SCRIPT: &str = "workspace/source/infrastructure/compilation/build_packages.sh";
 
@@ -44,15 +44,10 @@ fn run_cli(home: &Path) -> Command {
     command
 }
 
-/// Verify the build script receives installation, testing and job flags in order.
+/// Verify the build script receives installation and testing flags in order.
 #[test]
 fn selects_core_build_and_test_flags() {
     let home = create_workspace();
-    fs::write(
-        home.path().join(CONFIG),
-        format!("{MINIMAL}\nbuild.core.jobs = 2"),
-    )
-    .unwrap();
     for (action, flags) in [("build", "1 0 0 0"), ("test", "1 1 0 0")] {
         let output = run_cli(home.path())
             .args([action, "core"])
@@ -64,7 +59,7 @@ fn selects_core_build_and_test_flags() {
             "{}/workspace source/ RelWithDebInfo {flags} logging ",
             home.path().display()
         )));
-        assert!(args.ends_with(" slam 2\n"));
+        assert!(args.ends_with(" slam\n"));
     }
 }
 
@@ -188,13 +183,10 @@ fn rejects_invalid_workflow_arguments() {
 fn applies_repository_settings_to_core_workspace() {
     let home = create_workspace();
     const SETTINGS: &str = r#"
-schema_version = 1
-[build]
-build_type = "MinSizeRel"
-[build.core]
-jobs = 3
-install = false
+[core]
 packages = ["logging", "sensors"]
+[ros2]
+packages_skip = []
 "#;
     fs::write(home.path().join(CONFIG), SETTINGS).unwrap();
     // Neither the local file nor a TOML file in the working directory may override it.
@@ -212,7 +204,7 @@ packages = ["logging", "sensors"]
         assert!(output.status.success(), "{:?}", output.stderr);
         let args = fs::read_to_string(home.path().join("core.args")).unwrap();
         assert!(args.ends_with(&format!(
-            "source/ MinSizeRel 0 {flag} 0 0 logging sensors 3\n"
+            "source/ RelWithDebInfo 1 {flag} 0 0 logging sensors\n"
         )));
     }
 }
@@ -223,7 +215,7 @@ fn requires_repository_package_selection() {
     let home = create_workspace();
     let file = home.path().join(CONFIG);
     fs::remove_file(&file).unwrap();
-    for settings in [None, Some(""), Some("[build.core]\njobs = 3")] {
+    for settings in [None, Some(""), Some("[core]\njobs = 3")] {
         if let Some(text) = settings {
             fs::write(&file, text).unwrap();
         }
@@ -245,7 +237,7 @@ fn requires_repository_package_selection() {
     );
 }
 
-/// ROS commands use the existing defaults without requiring core configuration.
+/// ROS commands preserve the existing colcon defaults.
 #[test]
 fn preserves_colcon_defaults_for_ros_commands() {
     let home = create_workspace();
@@ -253,7 +245,6 @@ fn preserves_colcon_defaults_for_ros_commands() {
     let yaml = ros.join("colcon_defaults.yaml");
     const DEFAULTS: &str = "build:\n  symlink-install: true\n";
     fs::write(&yaml, DEFAULTS).unwrap();
-    fs::remove_file(home.path().join(CONFIG)).unwrap();
     let bash = home.path().join("bash");
     fs::write(&bash, "#!/bin/sh\nexit 0\n").unwrap();
     fs::set_permissions(&bash, fs::Permissions::from_mode(0o755)).unwrap();
@@ -288,19 +279,18 @@ fn rejects_invalid_repository_settings() {
         "[build",
         "schema_version = 2",
         "build.jobs = 2",
-        "build.core.jobs = 0",
-        "build.ros2.unknown = 1",
+        "core.jobs = 0",
+        "ros2.unknown = 1",
         "build.profile = 'debug'",
         "profiles.debug.build_type = 'Debug'",
         "build.build_type = 'Invalid'",
-        "build.core.install = 0",
-        "build.core.packages = []",
-        "build.core.packages = ['logging', 'logging']",
-        "build.core.packages = ['../source']",
-        "build.core.packages = ['logging sensors']",
+        "core.install = 0",
+        "core.packages = ['logging', 'logging']",
+        "core.packages = ['../source']",
+        "core.packages = ['logging sensors']",
     ] {
-        let text = if invalid.starts_with("build.core.packages") {
-            invalid.to_owned()
+        let text = if invalid.starts_with("core.packages") {
+            format!("{invalid}\nros2.packages_skip = []")
         } else {
             format!("{MINIMAL}\n{invalid}")
         };
@@ -376,4 +366,75 @@ fn workspace_help_lists_workflow_commands() {
     for command in ["build", "test", "clean"] {
         assert!(help.contains(command));
     }
+}
+
+#[test]
+fn passes_ros_package_exclusions_as_separate_arguments() {
+    let home = create_workspace();
+    const SETTINGS: &str =
+        "core.packages = ['logging']\nros2.packages_skip = ['one_ros1', 'two_ros1']\n";
+    const EXPECTED: &str = "build\n--packages-skip\none_ros1\ntwo_ros1\n";
+    fs::write(home.path().join(CONFIG), SETTINGS).unwrap();
+    let bash = home.path().join("bash");
+    fs::write(
+        &bash,
+        "#!/bin/sh\nshift 4\nprintf '%s\\n' \"$@\" > \"$HOME/colcon.args\"\n",
+    )
+    .unwrap();
+    fs::set_permissions(&bash, fs::Permissions::from_mode(0o755)).unwrap();
+    let output = run_cli(home.path())
+        .args(["build", "ros2"])
+        .env("PATH", home.path())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(home.path().join("colcon.args")).unwrap(),
+        EXPECTED
+    );
+}
+
+#[test]
+fn rejects_invalid_ros_package_exclusions_before_building() {
+    let home = create_workspace();
+    for exclusions in ["['one', 'one']", "['../source']"] {
+        fs::write(
+            home.path().join(CONFIG),
+            format!("core.packages = ['logging']\nros2.packages_skip = {exclusions}"),
+        )
+        .unwrap();
+        let output = run_cli(home.path()).arg("build").output().unwrap();
+        assert!(!output.status.success());
+        assert!(!home.path().join("core.args").exists());
+    }
+}
+
+#[test]
+fn empty_core_selection_skips_core_and_continues_ros_build() {
+    let home = create_workspace();
+    const SETTINGS: &str = "core.packages = []\nros2.packages_skip = []\n";
+    fs::write(home.path().join(CONFIG), SETTINGS).unwrap();
+    let bash = home.path().join("bash");
+    fs::write(&bash, "#!/bin/sh\necho invoked > \"$HOME/ros.called\"\n").unwrap();
+    fs::set_permissions(&bash, fs::Permissions::from_mode(0o755)).unwrap();
+    for action in ["build", "test"] {
+        let output = run_cli(home.path())
+            .args([action, "core"])
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        assert!(!home.path().join("core.args").exists());
+    }
+    let output = run_cli(home.path())
+        .arg("build")
+        .env("PATH", home.path())
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    assert!(!home.path().join("core.args").exists());
+    assert!(home.path().join("ros.called").exists());
 }

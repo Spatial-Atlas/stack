@@ -54,7 +54,7 @@ With VS Code connected to the container, use **Terminal > New Terminal** to open
 sa container dev shell
 ```
 
-You now have a shell in the development container at `/home/sa-user/workspace`. Host datasets in `$SPATIAL_ATLAS_DIR_PATH/datasets` are available at `/home/sa-user/workspace/datasets` inside it.
+The repository is available in the development container at `/home/sa-user/workspace/source`, with build outputs at `/home/sa-user/workspace/build`. Host datasets in `$SPATIAL_ATLAS_DIR_PATH/datasets` are available at `/home/sa-user/workspace/datasets` inside it.
 
 Open another container shell by running `sa container dev shell` in another host terminal. To leave a shell, run `exit`.
 

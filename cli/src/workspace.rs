@@ -1,13 +1,12 @@
 //! Run development tasks in the workspace prepared by the Dev Container.
 
-use crate::colcon;
-use crate::config::{BUILD_SCRIPT, ROS_SETUP, load_build_config};
+use crate::config::build::{BUILD_SCRIPT, ROS_SETUP, load_build_config};
 use anyhow::{Context, Result, ensure};
 use clap::{Args, ValueEnum};
 use std::{
     env, fs,
     path::{Path, PathBuf},
-    process::Command,
+    process::Command as ProcessCommand,
 };
 
 #[derive(Clone, Copy, ValueEnum, PartialEq)]
@@ -15,6 +14,24 @@ enum Target {
     All,
     Core,
     Ros2,
+}
+
+#[derive(clap::Subcommand)]
+pub(super) enum Command {
+    /// Build core libraries and/or ROS 2 packages
+    Build(Selection),
+    /// Run core and/or ROS 2 tests
+    Test(Selection),
+    /// Remove generated build outputs
+    Clean(Selection),
+}
+
+pub(super) fn run(command: Command) -> Result<()> {
+    match command {
+        Command::Build(selection) => run_build(selection, false),
+        Command::Test(selection) => run_build(selection, true),
+        Command::Clean(selection) => run_clean(selection),
+    }
 }
 
 #[derive(Args)]
@@ -41,7 +58,7 @@ fn resolve_workspace() -> Result<PathBuf> {
 }
 
 /// Stream tool output to the terminal and propagate both launch and exit failures.
-fn run_command(command: &mut Command, description: &str, dry_run: bool) -> Result<()> {
+fn run_command(command: &mut ProcessCommand, description: &str, dry_run: bool) -> Result<()> {
     if dry_run {
         println!("{description}");
         return Ok(());
@@ -58,8 +75,12 @@ fn run_command(command: &mut Command, description: &str, dry_run: bool) -> Resul
 pub(super) fn run_build(selection: Selection, test: bool) -> Result<()> {
     let root = resolve_workspace()?;
     let Selection { target, dry_run } = selection;
-    let config = load_build_config(&root.join("source/sa.toml"))?;
     let ros = root.join("build/ros2_ws");
+    let config = if target != Target::Ros2 || !test {
+        Some(load_build_config(&root.join("source/sa-build.toml"))?)
+    } else {
+        None
+    };
     // Check prerequisites before a potentially expensive core rebuild.
     if target != Target::Core && !dry_run {
         ensure!(
@@ -68,54 +89,58 @@ pub(super) fn run_build(selection: Selection, test: bool) -> Result<()> {
             ros.display()
         );
         ensure!(
+            ros.join("colcon_defaults.yaml").is_file(),
+            "Missing {}. Run the container ROS 2 workspace setup",
+            ros.join("colcon_defaults.yaml").display()
+        );
+        ensure!(
             !test || ros.join("install/setup.bash").is_file(),
-            "Missing ROS 2 installation. Run sa build first"
+            "Missing ROS 2 installation. Run sa workspace build first"
         );
     }
     if target != Target::Ros2 {
-        let mut core = Command::new(root.join(BUILD_SCRIPT));
-        // The script takes install, test, format and lint flags in that order.
-        core.current_dir(&root).args([
-            "source/",
-            &config.build_type,
-            if config.core.install { "1" } else { "0" },
-            if test { "1" } else { "0" },
-            "0",
-            "0",
-            &config.core.packages.join(" "),
-        ]);
-        core.arg(config.core.jobs.to_string());
-        let description = format!(
-            "{} {}",
-            BUILD_SCRIPT,
-            core.get_args()
-                .map(|arg| format!("{arg:?}"))
-                .collect::<Vec<_>>()
-                .join(" ")
-        );
-        run_command(&mut core, &description, dry_run)?;
+        let config = config
+            .as_ref()
+            .expect("core commands require build configuration");
+        if config.core.packages.is_empty() {
+            println!("No core packages selected; skipping core build and tests");
+        } else {
+            let mut core = ProcessCommand::new(root.join(BUILD_SCRIPT));
+            // The script takes install, test, format and lint flags in that order.
+            core.current_dir(&root).args([
+                "source/",
+                "RelWithDebInfo",
+                "1",
+                if test { "1" } else { "0" },
+                "0",
+                "0",
+                &config.core.packages.join(" "),
+            ]);
+            let description = format!(
+                "{} {}",
+                BUILD_SCRIPT,
+                core.get_args()
+                    .map(|arg| format!("{arg:?}"))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            );
+            run_command(&mut core, &description, dry_run)?;
+        }
     }
     if target != Target::Core {
-        let yaml = colcon::render_defaults(&config, &root)?;
-        if dry_run {
-            println!(
-                "Would generate {}/colcon_defaults.yaml\n{yaml}",
-                ros.display()
-            );
-        } else {
-            colcon::write_defaults(&ros, &yaml)
-                .with_context(|| format!("Cannot update {}/colcon_defaults.yaml", ros.display()))?;
-        }
-        run_colcon(&ros, test, dry_run)?;
+        let packages_skip = config
+            .as_ref()
+            .map_or(&[][..], |config| config.ros2.packages_skip.as_slice());
+        run_colcon(&ros, test, dry_run, packages_skip)?;
     }
     Ok(())
 }
 
 /// Load the ROS environment in the process that executes colcon.
-fn run_colcon(ros: &Path, test: bool, dry_run: bool) -> Result<()> {
+fn run_colcon(ros: &Path, test: bool, dry_run: bool, packages_skip: &[String]) -> Result<()> {
     // Keep test-result in the same ROS environment, including after test failures.
     let execute = |args: &[&str]| {
-        let mut command = Command::new("bash");
+        let mut command = ProcessCommand::new("bash");
         // Pass the setup path and colcon arguments separately from the shell code.
         command
             .current_dir(ros)
@@ -135,7 +160,12 @@ exec colcon "$@""#,
         run_command(&mut command, &format!("colcon {}", args.join(" ")), dry_run)
     };
     if !test {
-        return execute(&["build"]);
+        let mut args = vec!["build"];
+        if !packages_skip.is_empty() {
+            args.push("--packages-skip");
+            args.extend(packages_skip.iter().map(String::as_str));
+        }
+        return execute(&args);
     }
     let result = execute(&["test", "--return-code-on-test-failure"]);
     // Report failures without allowing a successful report to mask a failed test.
