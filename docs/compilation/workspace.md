@@ -14,9 +14,9 @@ $HOME/workspace/
     └── ros2_ws/            # ROS 2 source link, defaults, and colcon outputs
 ```
 
-The container's post-create scripts create the core build and install directories, link `build/ros2_ws/src/ros` to the ROS packages under `source/middleware/ros`, and generate `build/ros2_ws/colcon_defaults.yaml` from the [colcon template](../../infrastructure/compilation/ros2/colcon_defaults.yaml.in). The build directory lives inside the container, so its contents are lost when the container is recreated; the mounted source and datasets remain on the host.
+The container's post-create command installs the CLI from the checkout and runs `sa workspace setup`. It creates the core build and install directories, links `build/ros2_ws/src/ros` to the ROS packages under `source/middleware/ros`, and generates `build/ros2_ws/colcon_defaults.yaml` from the [colcon template](../../infrastructure/compilation/ros2/colcon_defaults.yaml.in). The build directory lives inside the container, so its contents are lost when the container is recreated; the mounted source and datasets remain on the host.
 
-To set up the build workspace manually, inside the container, run `sa workspace setup` (or select `core` or `ros2`). ROS 2 setup regenerates colcon defaults and updates `~/.bashrc` with missing environment settings.
+To set up the build workspace manually, inside the container, run `sa workspace setup` (or select `core` or `ros2`). ROS 2 setup regenerates colcon defaults and appends environment settings to `~/.bashrc` each time it runs.
 
 ## Build and test
 
