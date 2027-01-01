@@ -26,17 +26,20 @@ sa host info
 to print the current configuration of the Spatial Atlas Workspace.
 
 
-### Build, test, and clean workspaces
+### Set up, build, test, and clean workspaces
 
-Run `sa workspace` inside the development container to build, test, and clean core and ROS 2 packages:
+Run `sa workspace` inside the development container to set up, build, test, and clean core and ROS 2 workspaces:
 
 | Command | Behavior |
 | --- | --- |
+| `sa workspace setup [TARGET]` | Prepare the selected workspaces. |
 | `sa workspace build [TARGET]` | Build the selected core or ROS 2 packages. |
 | `sa workspace test [TARGET]` | Rebuild and test core packages, or test an existing ROS 2 build. |
 | `sa workspace clean [TARGET]` | Remove generated outputs for the selected workspace. |
 
 The target is `core`, `ros2`, or `all`; the default is `all`. Add `--dry-run` to print planned commands or cleanup paths without running them. For `all`, core runs first and a failure stops the ROS 2 operation. Actual ROS 2 operations check the source link and colcon defaults; tests also require an existing ROS 2 installation. Dry runs do not check those ROS prerequisites.
+
+Setup creates the core directories and initializes the ROS 2 workspace. ROS 2 setup generates a colcon defaults file and appends environment settings to `~/.bashrc` each time it runs. Repeated ROS 2 setup appends these settings again. It requires the ROS 2 tools available in the development container.
 
 The repository's [workspace.toml](../../workspace.toml) specifies `[core].packages` in dependency order and `[ros2].packages_skip` for ROS 2 builds. An empty core list skips core; an empty ROS 2 skip list adds no exclusions. Both lists are required, unknown fields are rejected, and package names must be nonempty and unique within each list, using only ASCII letters, digits, underscores, or hyphens.
 
@@ -46,7 +49,7 @@ Cleanup removes `build/plain_ws/build` and `build/plain_ws/install` for `core`, 
 
 For the workspace layout and a recommended first build, see [Set up the development workspace](../compilation/workspace.md).
 
-### Manage the development container
+### Manage a development container
 
 After `sa host init`, reload `~/.bashrc` and run:
 

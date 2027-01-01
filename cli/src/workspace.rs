@@ -1,10 +1,12 @@
 //! Run development tasks in the workspace prepared by the Dev Container.
 
-use crate::config::build::{BUILD_SCRIPT, ROS_SETUP, load_build_config};
-use anyhow::{Context, Result, ensure};
+use crate::config::build::{load_build_config, BUILD_SCRIPT, ROS_SETUP};
+use anyhow::{ensure, Context, Result};
 use clap::{Args, ValueEnum};
 use std::{
     env, fs,
+    io::Write,
+    os::unix::fs::symlink,
     path::{Path, PathBuf},
     process::Command as ProcessCommand,
 };
@@ -18,6 +20,8 @@ enum Target {
 
 #[derive(clap::Subcommand)]
 pub(super) enum Command {
+    /// Set up core and/or ROS 2 workspaces
+    Setup(Selection),
     /// Build core libraries and/or ROS 2 packages
     Build(Selection),
     /// Run core and/or ROS 2 tests
@@ -28,6 +32,7 @@ pub(super) enum Command {
 
 pub(super) fn run(command: Command) -> Result<()> {
     match command {
+        Command::Setup(selection) => run_setup(selection),
         Command::Build(selection) => run_build(selection, false),
         Command::Test(selection) => run_build(selection, true),
         Command::Clean(selection) => run_clean(selection),
@@ -71,6 +76,123 @@ fn run_command(command: &mut ProcessCommand, description: &str, dry_run: bool) -
     Ok(())
 }
 
+/// Prepare the selected workspaces; core setup runs first when both are selected.
+fn run_setup(selection: Selection) -> Result<()> {
+    let workspace_path = resolve_workspace()?;
+    match selection.target {
+        Target::All => {
+            setup_core(&workspace_path, selection.dry_run)?;
+            setup_ros2(&workspace_path, selection.dry_run)
+        }
+        Target::Core => setup_core(&workspace_path, selection.dry_run),
+        Target::Ros2 => setup_ros2(&workspace_path, selection.dry_run),
+    }
+}
+
+/// Create the core build and installation directories.
+fn setup_core(workspace_path: &Path, dry_run: bool) -> Result<()> {
+    for name in ["build", "install"] {
+        let directory_path = workspace_path.join("build/plain_ws").join(name);
+        if dry_run {
+            println!("Create {}", directory_path.display());
+        } else {
+            fs::create_dir_all(&directory_path)
+                .with_context(|| format!("Cannot create {}", directory_path.display()))?;
+        }
+    }
+    Ok(())
+}
+
+/// Prepare the ROS 2 workspace, colcon defaults, and shell environment.
+///
+/// This follows the container's post-create setup: link the source tree, generate
+/// colcon defaults, initialize colcon, and configure future interactive shells.
+/// A dry run describes these operations without making changes.
+fn setup_ros2(workspace_path: &Path, dry_run: bool) -> Result<()> {
+    // All generated ROS files live under build; the source tree remains in the checkout.
+    let ros_build_path = workspace_path.join("build/ros2_ws");
+    let ros_source_link_path = ros_build_path.join("src/ros");
+    let defaults_template_path =
+        workspace_path.join("source/infrastructure/compilation/ros2/colcon_defaults.yaml.in");
+    let defaults_path = ros_build_path.join("colcon_defaults.yaml");
+    let home_path = workspace_path
+        .parent()
+        .context("Workspace has no home directory")?;
+    let bashrc_path = home_path.join(".bashrc");
+
+    // Report every planned step before returning, without checking or changing its inputs.
+    if dry_run {
+        println!(
+            "Create {} and link {} to {}",
+            ros_build_path.join("src").display(),
+            ros_source_link_path.display(),
+            workspace_path.join("source/middleware/ros").display()
+        );
+        println!(
+            "Generate {} from {}",
+            defaults_path.display(),
+            defaults_template_path.display()
+        );
+        println!("Run colcon info in {}", ros_build_path.display());
+        println!(
+            "Update {} with ROS 2 environment settings",
+            bashrc_path.display()
+        );
+        return Ok(());
+    }
+
+    // Point colcon at the repository packages
+    fs::create_dir_all(ros_build_path.join("src"))
+        .with_context(|| format!("Cannot create {}", ros_build_path.join("src").display()))?;
+    // Create a symbolic link from the ROS source directory to the build workspace if it doesn't exist yet.
+    if !ros_source_link_path.is_symlink() {
+        symlink(
+            workspace_path.join("source/middleware/ros"),
+            &ros_source_link_path,
+        )
+        .with_context(|| format!("Cannot create {}", ros_source_link_path.display()))?;
+    }
+    // Substitute the configured toolchain into the shared colcon defaults template.
+    // If no override is set, use the toolchain provided by this checkout.
+    let cmake_toolchain_path = env::var("CMAKE_TOOLCHAIN_FILE").unwrap_or_else(|_| {
+        workspace_path
+            .join("source/infrastructure/compilation/cpp/toolchain.cmake")
+            .display()
+            .to_string()
+    });
+    let file_contents = fs::read_to_string(&defaults_template_path)
+        .with_context(|| format!("Cannot read {}", defaults_template_path.display()))?;
+    let defaults_contents = file_contents.replace("${CMAKE_TOOLCHAIN_FILE}", &cmake_toolchain_path);
+    fs::write(&defaults_path, defaults_contents)
+        .with_context(|| format!("Cannot write {}", defaults_path.display()))?;
+
+    // Initialize colcon after sourcing ROS in a child shell, leaving this process unchanged.
+    let mut colcon_command = ProcessCommand::new("bash");
+    colcon_command.current_dir(&ros_build_path).args([
+        "-c",
+        "source \"$1\" && exec colcon info",
+        "sa",
+        ROS_SETUP,
+    ]);
+    run_command(&mut colcon_command, "colcon info", false)?;
+
+    // Configure future interactive shells; every setup run appends these lines.
+    // The workspace setup file becomes available after the first ROS 2 build.
+    let mut bashrc_file = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&bashrc_path)
+        .with_context(|| format!("Cannot open {}", bashrc_path.display()))?;
+    writeln!(
+        bashrc_file,
+        "\nexport RMW_IMPLEMENTATION=rmw_zenoh_cpp\nsource {ROS_SETUP}\nsource {}/install/setup.bash\nexport RCUTILS_COLORIZED_OUTPUT=1",
+        ros_build_path.display()
+    )
+    .with_context(|| format!("Cannot write {}", bashrc_path.display()))?;
+
+    Ok(())
+}
+
 /// Complete core installation before any dependent ROS 2 packages start.
 pub(super) fn run_build(selection: Selection, test: bool) -> Result<()> {
     let root = resolve_workspace()?;
@@ -85,12 +207,12 @@ pub(super) fn run_build(selection: Selection, test: bool) -> Result<()> {
     if target != Target::Core && !dry_run {
         ensure!(
             ros.join("src/ros").is_dir(),
-            "Missing ROS 2 workspace setup in {}. Check the container post-create scripts",
+            "Missing ROS 2 workspace setup in {}. Run sa workspace setup ros2",
             ros.display()
         );
         ensure!(
             ros.join("colcon_defaults.yaml").is_file(),
-            "Missing {}. Run the container ROS 2 workspace setup",
+            "Missing {}. Run sa workspace setup ros2",
             ros.join("colcon_defaults.yaml").display()
         );
         ensure!(

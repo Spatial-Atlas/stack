@@ -363,7 +363,7 @@ fn workspace_help_lists_workflow_commands() {
         .unwrap();
     assert!(output.status.success());
     let help = String::from_utf8(output.stdout).unwrap();
-    for command in ["build", "test", "clean"] {
+    for command in ["setup", "build", "test", "clean"] {
         assert!(help.contains(command));
     }
 }
@@ -437,4 +437,48 @@ fn empty_core_selection_skips_core_and_continues_ros_build() {
     assert!(output.status.success());
     assert!(!home.path().join("core.args").exists());
     assert!(home.path().join("ros.called").exists());
+}
+
+#[test]
+fn setup_creates_workspaces() {
+    let home = create_workspace();
+    let root = home.path().join("workspace");
+    let ros = root.join("build/ros2_ws");
+    fs::remove_dir_all(&ros).unwrap();
+    let template = root.join("source/infrastructure/compilation/ros2/colcon_defaults.yaml.in");
+    fs::create_dir_all(template.parent().unwrap()).unwrap();
+    fs::write(&template, "toolchain: ${CMAKE_TOOLCHAIN_FILE}\n").unwrap();
+    let bash = home.path().join("bash");
+    fs::write(&bash, "#!/bin/sh\nexit 0\n").unwrap();
+    fs::set_permissions(&bash, fs::Permissions::from_mode(0o755)).unwrap();
+    let preview = run_cli(home.path())
+        .args(["setup", "--dry-run"])
+        .output()
+        .unwrap();
+    assert!(preview.status.success());
+    assert!(!ros.exists());
+    let result = run_cli(home.path())
+        .arg("setup")
+        .env("PATH", home.path())
+        .env("CMAKE_TOOLCHAIN_FILE", "/test/toolchain")
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(root.join("build/plain_ws/build").is_dir());
+    assert!(root.join("build/plain_ws/install").is_dir());
+    assert_eq!(
+        fs::read_link(ros.join("src/ros")).unwrap(),
+        root.join("source/middleware/ros")
+    );
+    const EXPECTED_DEFAULTS: &str = "toolchain: /test/toolchain\n";
+    assert_eq!(
+        fs::read_to_string(ros.join("colcon_defaults.yaml")).unwrap(),
+        EXPECTED_DEFAULTS
+    );
+    let bashrc = fs::read_to_string(home.path().join(".bashrc")).unwrap();
+    assert!(bashrc.contains("export RMW_IMPLEMENTATION=rmw_zenoh_cpp"));
 }
