@@ -9,7 +9,7 @@ use tempfile::{TempDir, tempdir};
 const CORE: &str = "workspace/build/plain_ws/build";
 const ROS: &str = "workspace/build/ros2_ws";
 const MINIMAL: &str = "build.core.packages = ['logging', 'slam']";
-const CONFIG: &str = "workspace/source/sa.toml";
+const CONFIG: &str = "workspace/source/sa-build.toml";
 const SCRIPT: &str = "workspace/source/infrastructure/compilation/build_packages.sh";
 
 /// Give each test its own container layout and a recording core build script.
@@ -38,6 +38,7 @@ fn run_cli(home: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_sa"));
     command
         .current_dir(home)
+        .arg("workspace")
         .env("HOME", home)
         .env_remove("CORE_EXIT");
     command
@@ -161,7 +162,7 @@ fn checks_ros_installation_before_testing_all() {
     let home = create_workspace();
     let output = run_cli(home.path()).arg("test").output().unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("sa build"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("sa workspace build"));
     assert!(!home.path().join("core.args").exists());
 }
 
@@ -184,7 +185,7 @@ fn rejects_invalid_workflow_arguments() {
 
 /// Use the same file for builds, tests and previews, even outside the source tree.
 #[test]
-fn applies_repository_settings_to_both_workspaces() {
+fn applies_repository_settings_to_core_workspace() {
     let home = create_workspace();
     const SETTINGS: &str = r#"
 schema_version = 1
@@ -194,8 +195,6 @@ build_type = "MinSizeRel"
 jobs = 3
 install = false
 packages = ["logging", "sensors"]
-[build.ros2]
-jobs = 7
 "#;
     fs::write(home.path().join(CONFIG), SETTINGS).unwrap();
     // Neither the local file nor a TOML file in the working directory may override it.
@@ -215,12 +214,6 @@ jobs = 7
         assert!(args.ends_with(&format!(
             "source/ MinSizeRel 0 {flag} 0 0 logging sensors 3\n"
         )));
-        let output = run_cli(home.path())
-            .args([action, "ros2", "--dry-run"])
-            .output()
-            .unwrap();
-        assert!(output.status.success());
-        assert!(String::from_utf8_lossy(&output.stdout).contains("parallel-workers: 7"));
     }
 }
 
@@ -239,7 +232,7 @@ fn requires_repository_package_selection() {
             .output()
             .unwrap();
         assert!(!output.status.success());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("sa.toml"));
+        assert!(String::from_utf8_lossy(&output.stderr).contains("sa-build.toml"));
     }
     // Cleanup has its own fixed list of paths and needs no package configuration.
     assert!(
@@ -252,85 +245,39 @@ fn requires_repository_package_selection() {
     );
 }
 
-/// A preview reads the selected settings without replacing the active defaults file.
+/// ROS commands use the existing defaults without requiring core configuration.
 #[test]
-fn previews_defaults_without_writing() {
-    let home = create_workspace();
-    let yaml = home.path().join(ROS).join("colcon_defaults.yaml");
-    let original = fs::read(&yaml).unwrap();
-    let output = run_cli(home.path())
-        .args(["build", "--dry-run"])
-        .output()
-        .unwrap();
-    let plan = String::from_utf8(output.stdout).unwrap();
-    assert!(output.status.success());
-    assert!(plan.contains("-DCMAKE_BUILD_TYPE=RelWithDebInfo"));
-    assert!(plan.contains("parallel-workers: 4"));
-    assert_eq!(fs::read(yaml).unwrap(), original);
-}
-
-/// Exercise the real file writer with a stand-in for Bash so CI needs no ROS installation.
-#[test]
-fn generates_and_refreshes_colcon_defaults() {
-    const TOOLCHAIN: &str = "/custom path/toolchain.cmake";
-    const SETTINGS: &str = r#"
-[build]
-build_type = "Debug"
-[build.core]
-packages = ["logging"]
-[build.ros2]
-jobs = 2
-symlink_install = true
-packages_skip = ["skip_me"]
-build_testing = true
-build_shared_libs = true
-event_handlers = ["summary+"]
-ctest_args = ["--verbose"]
-verbose_results = false
-"#;
+fn preserves_colcon_defaults_for_ros_commands() {
     let home = create_workspace();
     let ros = home.path().join(ROS);
     let yaml = ros.join("colcon_defaults.yaml");
-    let toml = home.path().join(CONFIG);
-    fs::write(&toml, SETTINGS).unwrap();
-    fs::remove_file(&yaml).unwrap();
-    fs::create_dir(ros.join("install")).unwrap();
-    fs::write(ros.join("install/setup.bash"), "").unwrap();
+    const DEFAULTS: &str = "build:\n  symlink-install: true\n";
+    fs::write(&yaml, DEFAULTS).unwrap();
+    fs::remove_file(home.path().join(CONFIG)).unwrap();
     let bash = home.path().join("bash");
-    // Assert the file exists before each subprocess runs.
-    fs::write(&bash, "#!/bin/sh\ntest -s colcon_defaults.yaml\n").unwrap();
+    fs::write(&bash, "#!/bin/sh\nexit 0\n").unwrap();
     fs::set_permissions(&bash, fs::Permissions::from_mode(0o755)).unwrap();
-    let run = |action| {
-        let output = run_cli(home.path())
-            .args([action, "ros2"])
-            .env("PATH", home.path())
-            .env("CMAKE_TOOLCHAIN_FILE", TOOLCHAIN)
-            .output()
-            .unwrap();
-        assert!(output.status.success(), "{:?}", output.stderr);
-        serde_yaml_ng::from_slice::<serde_yaml_ng::Value>(&fs::read(&yaml).unwrap()).unwrap()
-    };
-    let defaults = run("build");
-    let build = &defaults["build"];
-    assert_eq!(build["parallel-workers"], 2);
-    assert_eq!(build["symlink-install"], true);
-    assert_eq!(build["packages-skip"][0], "skip_me");
-    assert_eq!(build["event-handlers"][0], "summary+");
-    let args = build["cmake-args"].as_sequence().unwrap();
-    for expected in [
-        "-DCMAKE_BUILD_TYPE=Debug",
-        "-DBUILD_SHARED_LIBS=ON",
-        "-DBUILD_TESTING=ON",
-        &format!("-DCMAKE_TOOLCHAIN_FILE={TOOLCHAIN}"),
-    ] {
-        assert!(args.iter().any(|arg| arg == expected));
-    }
-    fs::write(&toml, SETTINGS.replace("jobs = 2", "jobs = 5")).unwrap();
-    let updated = run("test");
-    assert_eq!(updated["test"]["parallel-workers"], 5);
-    assert_eq!(updated["build"]["parallel-workers"], 5);
-    assert_eq!(updated["test"]["ctest-args"][0], "--verbose");
-    assert_eq!(updated["test-result"]["verbose"], false);
+    let output = run_cli(home.path())
+        .args(["build", "ros2"])
+        .env("PATH", home.path())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(fs::read_to_string(yaml).unwrap(), DEFAULTS);
+}
+
+#[test]
+fn checks_ros_defaults_before_building_core() {
+    let home = create_workspace();
+    fs::remove_file(home.path().join(ROS).join("colcon_defaults.yaml")).unwrap();
+    let output = run_cli(home.path()).arg("build").output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("colcon_defaults.yaml"));
+    assert!(!home.path().join("core.args").exists());
 }
 
 /// Reject invalid configuration before executing any build tools.
@@ -342,9 +289,6 @@ fn rejects_invalid_repository_settings() {
         "schema_version = 2",
         "build.jobs = 2",
         "build.core.jobs = 0",
-        "build.ros2.jobs = 0",
-        "build.ros2.packages_skip = ['duplicate','duplicate']",
-        "build.ros2.generator = ''",
         "build.ros2.unknown = 1",
         "build.profile = 'debug'",
         "profiles.debug.build_type = 'Debug'",
@@ -367,9 +311,69 @@ fn rejects_invalid_repository_settings() {
             .unwrap();
         assert!(!output.status.success(), "{invalid}");
         assert!(
-            String::from_utf8_lossy(&output.stderr).contains("sa.toml"),
+            String::from_utf8_lossy(&output.stderr).contains("sa-build.toml"),
             "{invalid}"
         );
         assert!(!home.path().join("core.args").exists());
+    }
+}
+
+#[test]
+fn repository_configuration_produces_a_valid_build_plan() {
+    let home = create_workspace();
+    let config = include_str!("../../sa-build.toml");
+    fs::write(home.path().join(CONFIG), config).unwrap();
+    let output = run_cli(home.path())
+        .args(["build", "--dry-run"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let plan = String::from_utf8(output.stdout).unwrap();
+    const EXPECTED_BUILD_TYPE: &str = "RelWithDebInfo";
+    const EXPECTED_PACKAGE: &str = "file_handling_flatbuffers";
+    assert!(plan.contains(EXPECTED_BUILD_TYPE));
+    assert!(plan.contains(EXPECTED_PACKAGE));
+}
+
+#[test]
+fn reports_ros_test_failure_after_running_the_report() {
+    let home = create_workspace();
+    let ros = home.path().join(ROS);
+    fs::create_dir(ros.join("install")).unwrap();
+    fs::write(ros.join("install/setup.bash"), "").unwrap();
+    let bash = home.path().join("bash");
+    fs::write(
+        &bash,
+        "#!/bin/sh\necho \"$5\" >> \"$HOME/colcon.calls\"\n[ \"$5\" != test ]\n",
+    )
+    .unwrap();
+    fs::set_permissions(&bash, fs::Permissions::from_mode(0o755)).unwrap();
+    let output = run_cli(home.path())
+        .args(["test", "ros2"])
+        .env("PATH", home.path())
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    const EXPECTED_CALLS: &str = "test\ntest-result\n";
+    assert_eq!(
+        fs::read_to_string(home.path().join("colcon.calls")).unwrap(),
+        EXPECTED_CALLS
+    );
+}
+
+#[test]
+fn workspace_help_lists_workflow_commands() {
+    let output = Command::new(env!("CARGO_BIN_EXE_sa"))
+        .args(["workspace", "--help"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let help = String::from_utf8(output.stdout).unwrap();
+    for command in ["build", "test", "clean"] {
+        assert!(help.contains(command));
     }
 }

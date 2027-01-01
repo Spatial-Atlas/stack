@@ -18,11 +18,11 @@ sh install-sa.sh
 Run these commands in a **Bash terminal on the host**:
 
 ```sh
-sa init
+sa host init
 source ~/.bashrc
 ```
 
-This command checks that Git and the Docker CLI run, clones the stack into `~/Spatial-Atlas/stack`, creates `~/Spatial-Atlas/datasets`, and configures the workspace environment. To choose another location, use `sa init --workspace /absolute/path` instead.
+This command checks that Git and the Docker CLI run, clones the stack into `~/Spatial-Atlas/stack`, creates `~/Spatial-Atlas/datasets`, and configures the workspace environment. To choose another location, use `sa host init --workspace /absolute/path` instead.
 
 ## 3. Start a development container
 

@@ -4,23 +4,23 @@ For the shortest path to a running development container, follow the [stack quic
 
 ## Commands
 
-### Init the development environment
+### Init the host
 
 Run
 
 ```sh
-sa init
+sa host init
 ```
-to set up the Spatial Atlas Workspace. This checks that Git and the Docker CLI run; Docker daemon and image access errors are reported when starting the container. The workspace contains the configuration file `env.bash`. After running `sa init` open a new Bash terminal or run `source ~/.bashrc` afterward to ensure that the configuration is loaded.
+to set up the Spatial Atlas Workspace. This checks that Git and the Docker CLI run; Docker daemon and image access errors are reported when starting the container. The workspace contains the configuration file `env.bash`. After running `sa host init` open a new Bash terminal or run `source ~/.bashrc` afterward to ensure that the configuration is loaded.
 
-To set up the workspace in a different location, use `sa init --workspace <path>`.
+To set up the workspace in a different location, use `sa host init --workspace <path>`.
 
-### Inspect the workspace configuration
+### Inspect the host configuration
 
 Run
 
 ```sh
-sa env
+sa host info
 ```
 
 to print the current configuration of the Spatial Atlas Workspace.
@@ -28,7 +28,7 @@ to print the current configuration of the Spatial Atlas Workspace.
 
 ### Manage the development container
 
-After `sa init`, reload `~/.bashrc` and run:
+After `sa host init`, reload `~/.bashrc` and run:
 
 | Command | Description |
 | --- | --- |
@@ -42,7 +42,7 @@ Recreating the container discards changes stored inside it. Bind-mounted host fi
 
 ### Manage a runtime container
 
-After `sa init`, reload `~/.bashrc` and choose a preset from the [container presets](../software-stack.md#runtime-container-presets). Each command requires a preset:
+After `sa host init`, reload `~/.bashrc` and choose a preset from the [container presets](../software-stack.md#runtime-container-presets). Each command requires a preset:
 
 | Command | Description |
 | --- | --- |
@@ -128,7 +128,7 @@ The installer downloads the repository’s latest GitHub Release and puts `sa` i
 
 ### Additional tools
 
-Complete these steps on the Ubuntu host before using `sa init` or `sa container`. Skip installation steps for tools already installed and working.
+Complete these steps on the Ubuntu host before using `sa host init` or `sa container`. Skip installation steps for tools already installed and working.
 
 #### 1. Install Docker Engine
 
@@ -245,7 +245,7 @@ sudo apt install git
 git --version
 ```
 
-`sa init` clones the public repository over HTTPS. Existing checkouts with either the HTTPS or SSH origin are accepted.
+`sa host init` clones the public repository over HTTPS. Existing checkouts with either the HTTPS or SSH origin are accepted.
 
 #### 4. Install the Dev Container CLI
 

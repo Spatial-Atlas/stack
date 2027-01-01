@@ -117,7 +117,7 @@ fn start_requires_workspace() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("sa init"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("sa host init"));
 }
 
 /// Check runtime operations against the Compose file without running Docker.

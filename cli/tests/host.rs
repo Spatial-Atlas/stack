@@ -10,7 +10,7 @@ fn build_env_command() -> Command {
     // Prevent the developer’s shell settings from leaking into the child process.
     let mut command = Command::new(env!("CARGO_BIN_EXE_sa"));
     command
-        .arg("env")
+        .args(["host", "info"])
         .env_remove("HOME")
         .env_remove(WORKSPACE_VAR);
     command
@@ -45,7 +45,7 @@ fn warns_for_unset_and_empty_workspace() {
         assert!(output.status.success());
         let text = String::from_utf8(output.stdout).unwrap();
         assert!(text.contains(WORKSPACE_VAR));
-        assert!(text.contains("sa init"));
+        assert!(text.contains("sa host init"));
     }
 }
 
@@ -67,5 +67,5 @@ fn ignores_saved_workspace_even_in_verbose_mode() {
     assert!(output.status.success());
     let text = String::from_utf8(output.stdout).unwrap();
     assert!(!text.contains(SAVED));
-    assert!(text.contains("sa init"));
+    assert!(text.contains("sa host init"));
 }
