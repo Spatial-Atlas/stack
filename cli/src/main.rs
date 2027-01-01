@@ -27,7 +27,7 @@ struct Cli {
 
 #[derive(clap::Subcommand)]
 enum Commands {
-    /// Manage the development container
+    /// Manage development and runtime containers
     Container {
         #[command(subcommand)]
         command: container::Command,

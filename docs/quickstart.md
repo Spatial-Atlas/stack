@@ -72,6 +72,6 @@ Start it again with `sa container dev start`, then open a shell with `sa contain
 
 For all CLI commands, see the [CLI reference](cli/README.md#commands).
 
-For prebuilt solution images, including workstation and robot deployment presets, continue with [Software Stack](software-stack.md). Those containers use the shared Docker Compose file; `sa container dev` manages the development container only.
+For prebuilt solution images, including workstation and robot deployment presets, continue with [Software Stack](software-stack.md). Use `sa container runtime` to manage those containers through the shared Docker Compose file.
 
 To run localization and mapping with a prebuilt solution image, follow the [Wayfinder quickstart](solutions/wayfinder_slam/quickstart.md).
