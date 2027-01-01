@@ -11,6 +11,8 @@
 
 namespace spatial_atlas::slam::file_handling {
 
+// TODO support voxel hash map instead of octree
+
 std::filesystem::path makeTemporaryPlyPath(const std::string& stem) {
   return std::filesystem::temp_directory_path() / (stem + ".ply");
 }
@@ -44,11 +46,11 @@ void expectEqualOctreesInCollectionOrder(const octree::Octree& expected, const o
 
 TEST(PlyTest, SaveAndLoadPointMatcherGeneratedBoxPreservesPointCount) {
   constexpr Pm::DataPoints::Index kNumberOfGeneratedPoints{256};
-  const octree::Octree::Parameters octreeParameters{AxisAlignedBoundingBox{20.0F}, 8U, 0.05F};
+  const octree::Octree::Parameters octreeParameters{AxisAlignedBoundingBox{20.0F}, 0.05F};
   const Pm::DataPoints generatedPointCloud{
       Pm::PointCloudGenerator::generateUniformlySampledBox(4.0F, 3.0F, 2.0F, kNumberOfGeneratedPoints)};
   const octree::Octree sourceOctree{createOctreeFromPointCloud(generatedPointCloud, octreeParameters)};
-  const size_t expectedPointCount{sourceOctree.numPoints_};
+  const size_t expectedPointCount{sourceOctree.collectLeafPoints().size()};
 
   const std::filesystem::path outputPath{makeTemporaryPlyPath("octree_export_roundtrip")};
   const auto saveOutcome{saveOctreeToPly(sourceOctree, outputPath.string())};
@@ -65,13 +67,15 @@ TEST(PlyTest, SaveAndLoadPointMatcherGeneratedBoxPreservesPointCount) {
 
 TEST(PlyTest, LoadFromSavedPointMatcherCloudRejectsPointsOutsideTargetAabb) {
   constexpr Pm::DataPoints::Index kNumberOfGeneratedPoints{128};
-  const octree::Octree::Parameters sourceOctreeParameters{AxisAlignedBoundingBox{40.0F}, 8U, 0.05F};
-  const octree::Octree::Parameters targetOctreeParameters{AxisAlignedBoundingBox{2.0F}, 8U, 0.05F};
+  const octree::Octree::Parameters sourceOctreeParameters{AxisAlignedBoundingBox{40.0F}, 0.05F};
+  const octree::Octree::Parameters targetOctreeParameters{AxisAlignedBoundingBox{2.0F}, 0.05F};
   const Pm::StaticCoordVector translation{Pm::StaticCoordVector(10.0F, 0.0F, 0.0F)};
   const Pm::Quaternion rotation{Pm::Quaternion::Identity()};
   const Pm::DataPoints generatedPointCloud{
       Pm::PointCloudGenerator::generateUniformlySampledBox(2.0F, 2.0F, 2.0F, kNumberOfGeneratedPoints, translation, rotation)};
   const octree::Octree sourceOctree{createOctreeFromPointCloud(generatedPointCloud, sourceOctreeParameters)};
+  constexpr size_t kExpectedTargetPointCount{0U};
+  ASSERT_GT(sourceOctree.numPoints_, kExpectedTargetPointCount);
 
   const std::filesystem::path outputPath{makeTemporaryPlyPath("octree_export_out_of_bounds")};
   const auto saveOutcome{saveOctreeToPly(sourceOctree, outputPath.string())};
@@ -80,8 +84,7 @@ TEST(PlyTest, LoadFromSavedPointMatcherCloudRejectsPointsOutsideTargetAabb) {
   const auto loadOutcome{loadDataPointsFromPly<FloatingPointType>(outputPath.string())};
   ASSERT_TRUE(loadOutcome.has_value());
   const octree::Octree loadedOctree{createOctreeFromPointCloud(loadOutcome.value(), targetOctreeParameters)};
-  const octree::Octree expectedEmptyOctree{targetOctreeParameters};
-  expectEqualOctreesInCollectionOrder(expectedEmptyOctree, loadedOctree);
+  EXPECT_EQ(loadedOctree.numPoints_, kExpectedTargetPointCount);
 }
 
 }  // namespace spatial_atlas::slam::file_handling
