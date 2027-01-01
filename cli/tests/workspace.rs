@@ -372,8 +372,8 @@ fn workspace_help_lists_workflow_commands() {
 fn passes_ros_package_exclusions_as_separate_arguments() {
     let home = create_workspace();
     const SETTINGS: &str =
-        "core.packages = ['logging']\nros2.packages_skip = ['one_ros1', 'two_ros1']\n";
-    const EXPECTED: &str = "build\n--packages-skip\none_ros1\ntwo_ros1\n";
+        "core.packages = ['logging']\nros2.packages_skip = ['package_one', 'package_two']\n";
+    const EXPECTED: &str = "build\n--packages-skip\npackage_one\npackage_two\n";
     fs::write(home.path().join(CONFIG), SETTINGS).unwrap();
     let bash = home.path().join("bash");
     fs::write(

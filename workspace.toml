@@ -12,8 +12,4 @@ packages = [
 ]
 
 [ros2]
-packages_skip = [
-    "logging_ros1_msgs",
-    "pointmatcher_ros1",
-    "slam_ros1",
-]
+packages_skip = []

@@ -1,4 +1,4 @@
-# Shared CLI for the two foundation and solution image build entry points.
+# Command-line options for image builds.
 print_usage() {
   cat <<EOF_HELP
 Usage: ${0##*/} --target-device <amd64|jetson> [--build-type TYPE] [--push]
@@ -11,7 +11,7 @@ Foundation builds use SPATIAL_ATLAS_DIR_PATH and run from infrastructure/contain
 Foundation stages: amd64 selects platform-amd64-generic and jetson selects platform-arm64-jetson.
 Foundation builds use RelWithDebInfo (devel) and Release (production) unless --build-type overrides both.
 With --push, each foundation image is published before the next build starts.
-Solution default: BUILD_TYPE, or Release when unset.
+Solution builds use sa workspace defaults and currently require amd64 (ROS Jazzy).
 EOF_HELP
 }
 

@@ -8,7 +8,7 @@ The hierarchy of containers is shown in the picture below:
 
 ![Spatial Atlas container hierarchy](pictures/container-hierarchy.png)
 
-There is an 'OS' layer that's built at the start. Then, we extend it by adding middleware-agnostic libraries and tools in a 'base' layer. Last, we finalize by integrating middleware (ROS1/ROS2).
+There is an 'OS' layer that's built at the start. Then, we extend it by adding middleware-agnostic libraries and tools in a 'base' layer. Last, we finalize by integrating ROS 2 middleware.
 
 ### Development container
 

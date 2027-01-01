@@ -284,7 +284,7 @@ pub(super) fn run_build(selection: Selection, test: bool) -> Result<()> {
 /// With the current exclusions from `workspace.toml`, a build runs:
 ///
 /// ```text
-/// colcon build --packages-skip logging_ros1_msgs pointmatcher_ros1 slam_ros1
+/// colcon build
 /// ```
 ///
 /// If the exclusion list is empty, `--packages-skip` is omitted. Other options

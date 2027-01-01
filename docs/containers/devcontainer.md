@@ -4,7 +4,7 @@ Use the Spatial Atlas CLI (`sa`) on the host to initialize the workspace and man
 
 ## Configuration
 
-Post-create installs `sa` from the mounted checkout using Cargo and runs `sa workspace setup` for the core and ROS 2 workspaces. Commands installed with Cargo are available in Dev Container editor and CLI sessions through `/home/sa-user/.cargo/bin` on `PATH`.
+Post-create installs `sa` from the mounted checkout using Cargo and runs `sa workspace setup` for the core and ROS 2 workspaces.
 
 [devcontainer.compose.yaml](../../.devcontainer/devcontainer.compose.yaml) defines the image build, runtime options, environment, and host mounts. [devcontainer.Dockerfile](../../.devcontainer/devcontainer.Dockerfile) defines the base development image. [devcontainer.json](../../.devcontainer/devcontainer.json) selects the Compose service and configures Dev Container features, VS Code preferences, host UID matching, and the post-create setup command.
 
