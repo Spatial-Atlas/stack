@@ -16,6 +16,8 @@ $HOME/workspace/
 
 The container's post-create scripts create the core build and install directories, link `build/ros2_ws/src/ros` to the ROS packages under `source/middleware/ros`, and generate `build/ros2_ws/colcon_defaults.yaml` from the [colcon template](../../infrastructure/compilation/ros2/colcon_defaults.yaml.in). The build directory lives inside the container, so its contents are lost when the container is recreated; the mounted source and datasets remain on the host.
 
+To set up the build workspace manually, inside the container, run `sa workspace setup` (or select `core` or `ros2`). ROS 2 setup regenerates colcon defaults and updates `~/.bashrc` with missing environment settings.
+
 ## Build and test
 
 
@@ -36,4 +38,4 @@ To inspect the cleanup plan before removing generated files, run:
 sa workspace clean --dry-run
 ```
 
-For targets, configuration validation, cleanup paths, and command behavior, see the [`sa workspace` CLI reference](../cli/README.md#build-test-and-clean-workspaces).
+For targets, configuration validation, cleanup paths, and command behavior, see the [`sa workspace` CLI reference](../cli/README.md#set-up-build-test-and-clean-workspaces).
