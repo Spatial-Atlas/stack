@@ -59,7 +59,7 @@ You can build both image types without exporting `CMAKE_TOOLCHAIN_FILE` on the h
 
 ### Foundation images
 
-Run `sa init` on the host, then open a new Bash terminal. The build script uses
+Run `sa host init` on the host, then open a new Bash terminal. The build script uses
 `SPATIAL_ATLAS_DIR_PATH` to locate the monorepo for the Docker build context.
 Run the commands below from this directory.
 

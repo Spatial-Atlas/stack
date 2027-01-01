@@ -18,11 +18,11 @@ sh install-sa.sh
 Run these commands in a **Bash terminal on the host**:
 
 ```sh
-sa init
+sa host init
 source ~/.bashrc
 ```
 
-This command checks that Git and the Docker CLI run, clones the stack into `~/Spatial-Atlas/stack`, creates `~/Spatial-Atlas/datasets`, and configures the workspace environment. To choose another location, use `sa init --workspace /absolute/path` instead.
+This command checks that Git and the Docker CLI run, clones the stack into `~/Spatial-Atlas/stack`, creates `~/Spatial-Atlas/datasets`, and configures the workspace environment. To choose another location, use `sa host init --workspace /absolute/path` instead.
 
 ## 3. Start a development container
 
@@ -54,7 +54,7 @@ With VS Code connected to the container, use **Terminal > New Terminal** to open
 sa container dev shell
 ```
 
-You now have a shell in the development container at `/home/sa-user/workspace`. Host datasets in `$SPATIAL_ATLAS_DIR_PATH/datasets` are available at `/home/sa-user/workspace/datasets` inside it.
+The repository is available in the development container at `/home/sa-user/workspace/source`, with build outputs at `/home/sa-user/workspace/build`. Host datasets in `$SPATIAL_ATLAS_DIR_PATH/datasets` are available at `/home/sa-user/workspace/datasets` inside it.
 
 Open another container shell by running `sa container dev shell` in another host terminal. To leave a shell, run `exit`.
 
@@ -70,7 +70,7 @@ Start it again with `sa container dev start`, then open a shell with `sa contain
 
 ## Next steps
 
-For all CLI commands, see the [CLI reference](cli/README.md#commands).
+To build and test the code, follow [Set up the development workspace](compilation/workspace.md). For all CLI commands, see the [CLI reference](cli/README.md#commands).
 
 For prebuilt solution images, including workstation and robot deployment presets, continue with [Software Stack](software-stack.md). Use `sa container runtime` to manage those containers through the shared Docker Compose file.
 

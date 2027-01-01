@@ -43,7 +43,7 @@ services:
       # Mount the repository; relative paths are resolved from this Compose file.
       - type: bind
         source: ..
-        target: /home/sa-user/workspace
+        target: /home/sa-user/workspace/source
         bind:
           create_host_path: false
       # Share the local time setting (read-only).

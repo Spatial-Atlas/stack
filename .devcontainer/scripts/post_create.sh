@@ -1,6 +1,6 @@
 #!/bin/bash
 
-SCRIPTS_DIR="${HOME}/workspace/.devcontainer/scripts"
+SCRIPTS_DIR="${HOME}/workspace/source/.devcontainer/scripts"
 
 # Build workspaces.
 sh "${SCRIPTS_DIR}/post_create/set_up_plain_ws.sh"

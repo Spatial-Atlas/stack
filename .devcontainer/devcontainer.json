@@ -6,6 +6,10 @@
 	"dockerComposeFile": "devcontainer.compose.yaml",
 	"service": "dev",
 	"workspaceFolder": "/home/sa-user/workspace",
+	// TODO look for alternatives to this explicit setup of the PATH
+	"remoteEnv": {
+		"PATH": "/home/sa-user/.cargo/bin:${containerEnv:PATH}"
+	},
 	// Compose supplies the keep-alive command; stop the service when closing the dev container.
 	"overrideCommand": false,
 	"shutdownAction": "stopCompose",
@@ -80,6 +84,6 @@
 	"updateRemoteUserUID": true,
 	// Commands to run after the container is created
 	"postCreateCommand": [
-		".devcontainer/scripts/post_create.sh"
+		"source/.devcontainer/scripts/post_create.sh"
 	]
 }

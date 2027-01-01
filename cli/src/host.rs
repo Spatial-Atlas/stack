@@ -1,4 +1,4 @@
-use crate::config::{
+use crate::config::host::{
     ENV_FILE, GITHUB_ORG, REPOSITORIES, WORKSPACE_DIRECTORIES, WORKSPACE_ENV_VAR, WORKSPACE_NAME,
 };
 use crate::workspace_utils::{self, resolve_home_dir};
@@ -6,7 +6,7 @@ use anyhow::{Context, Result, ensure};
 use cliclack::{intro, outro};
 use std::{
     env, fs,
-    io::{Read, Seek, Write},
+    io::{self, IsTerminal, Read, Seek, Write},
     os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -14,6 +14,25 @@ use std::{
 
 #[cfg(test)]
 mod tests;
+
+#[derive(clap::Subcommand)]
+pub(super) enum HostCommand {
+    /// Show the active workspace from the current shell
+    Info,
+    /// Prepare the development workspace on the host
+    Init {
+        /// Absolute workspace path (defaults to ~/Spatial-Atlas)
+        #[arg(long, value_name = "PATH")]
+        workspace: Option<PathBuf>,
+    },
+}
+
+pub(super) fn run(command: HostCommand) -> Result<()> {
+    match command {
+        HostCommand::Info => run_info().context("Cannot show environment"),
+        HostCommand::Init { workspace } => run_init(workspace).context("Workspace setup failed"),
+    }
+}
 
 /// Prepares development workspace on the host before the Dev Container starts.
 ///
@@ -25,7 +44,7 @@ mod tests;
 ///
 /// Stops on the first failure, including a conflicting checkout or unexpected
 /// Git origin. Completed steps remain in place so setup can be retried.
-pub(super) fn run(workspace: Option<PathBuf>) -> Result<()> {
+fn run_init(workspace: Option<PathBuf>) -> Result<()> {
     // Use the requested workspace or the default under HOME.
     let home_dir = resolve_home_dir(env::var_os("HOME"))?;
     let workspace_dir = resolve_workspace_dir(&home_dir, workspace)?;
@@ -310,4 +329,31 @@ fn ensure_checkout(
     );
 
     Ok(Checkout::Cloned)
+}
+
+/// Show the workspace inherited from the shell without reading saved settings.
+fn run_info() -> Result<()> {
+    // Treat an empty export as unset, just as the Bash shortcuts do.
+    let workspace = env::var_os(WORKSPACE_ENV_VAR).filter(|value| !value.is_empty());
+    let message = match &workspace {
+        Some(path) => format!("Workspace: {}", path.to_string_lossy()),
+        None => {
+            format!("{WORKSPACE_ENV_VAR} is unset or empty. Run sa host init or reload ~/.bashrc.")
+        }
+    };
+
+    // cliclack writes to stderr. Keep redirected stdout plain and pipeable.
+    if !io::stdout().is_terminal() || !io::stderr().is_terminal() {
+        writeln!(io::stdout().lock(), "{message}")?;
+        return Ok(());
+    }
+
+    intro("Spatial Atlas · Environment")?;
+    if workspace.is_some() {
+        cliclack::log::info(message)?;
+    } else {
+        cliclack::log::warning(message)?;
+    }
+    outro("")?;
+    Ok(())
 }
