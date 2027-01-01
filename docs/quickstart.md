@@ -70,7 +70,7 @@ Start it again with `sa container dev start`, then open a shell with `sa contain
 
 ## Next steps
 
-For all CLI commands, see the [CLI reference](cli/README.md#commands).
+To build and test the code, follow [Set up the development workspace](compilation/workspace.md). For all CLI commands, see the [CLI reference](cli/README.md#commands).
 
 For prebuilt solution images, including workstation and robot deployment presets, continue with [Software Stack](software-stack.md). Use `sa container runtime` to manage those containers through the shared Docker Compose file.
 

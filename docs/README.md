@@ -9,8 +9,9 @@ For prebuilt workstation and robot containers, see [Software Stack](software-sta
 - [Command-Line Interface (CLI)](cli/README.md)
 - [Software Stack](software-stack.md)
 - Compilation
+  - [Set up the development workspace](compilation/workspace.md)
   - [Building packages](compilation/build-packages.md)
-  - [C++ packaging](compilation/cpp-packaging.md)
+  - [CMake packaging](compilation/cmake.md)
 - Containers
   - [Building Docker images](containers/build-images.md)
   - [Development container](containers/devcontainer.md)

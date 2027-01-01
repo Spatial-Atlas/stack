@@ -9,7 +9,7 @@ use tempfile::{TempDir, tempdir};
 const CORE: &str = "workspace/build/plain_ws/build";
 const ROS: &str = "workspace/build/ros2_ws";
 const MINIMAL: &str = "core.packages = ['logging', 'slam']\nros2.packages_skip = []";
-const CONFIG: &str = "workspace/source/sa-build.toml";
+const CONFIG: &str = "workspace/source/workspace.toml";
 const SCRIPT: &str = "workspace/source/infrastructure/compilation/build_packages.sh";
 
 /// Give each test its own container layout and a recording core build script.
@@ -224,7 +224,7 @@ fn requires_repository_package_selection() {
             .output()
             .unwrap();
         assert!(!output.status.success());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("sa-build.toml"));
+        assert!(String::from_utf8_lossy(&output.stderr).contains("workspace.toml"));
     }
     // Cleanup has its own fixed list of paths and needs no package configuration.
     assert!(
@@ -301,7 +301,7 @@ fn rejects_invalid_repository_settings() {
             .unwrap();
         assert!(!output.status.success(), "{invalid}");
         assert!(
-            String::from_utf8_lossy(&output.stderr).contains("sa-build.toml"),
+            String::from_utf8_lossy(&output.stderr).contains("workspace.toml"),
             "{invalid}"
         );
         assert!(!home.path().join("core.args").exists());
@@ -311,7 +311,7 @@ fn rejects_invalid_repository_settings() {
 #[test]
 fn repository_configuration_produces_a_valid_build_plan() {
     let home = create_workspace();
-    let config = include_str!("../../sa-build.toml");
+    let config = include_str!("../../workspace.toml");
     fs::write(home.path().join(CONFIG), config).unwrap();
     let output = run_cli(home.path())
         .args(["build", "--dry-run"])

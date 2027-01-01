@@ -77,7 +77,7 @@ pub(super) fn run_build(selection: Selection, test: bool) -> Result<()> {
     let Selection { target, dry_run } = selection;
     let ros = root.join("build/ros2_ws");
     let config = if target != Target::Ros2 || !test {
-        Some(load_build_config(&root.join("source/sa-build.toml"))?)
+        Some(load_build_config(&root.join("source/workspace.toml"))?)
     } else {
         None
     };
@@ -106,7 +106,27 @@ pub(super) fn run_build(selection: Selection, test: bool) -> Result<()> {
             println!("No core packages selected; skipping core build and tests");
         } else {
             let mut core = ProcessCommand::new(root.join(BUILD_SCRIPT));
-            // The script takes install, test, format and lint flags in that order.
+            // From $HOME/workspace, a core build with the current workspace.toml
+            // package selection runs the equivalent of:
+            //
+            // ./source/infrastructure/compilation/build_packages.sh \
+            //   source/ RelWithDebInfo 1 0 0 0 \
+            //   "logging licensing file_handling nabo pointmatcher kinematics_cpp sensors file_handling_flatbuffers slam"
+            //
+            // The positional arguments are:
+            // 1. source/: repository to search for packages.
+            // 2. RelWithDebInfo: CMake build type.
+            // 3. 1: install each successfully processed package.
+            // 4. 0 for build, 1 for test: enable or disable tests.
+            // 5. 0: do not run the formatter.
+            // 6. 0: do not run the linter.
+            // 7. Package list: process selected packages in the configured order.
+            //
+            // For tests, the script rebuilds packages with tests enabled, runs
+            // their tests, and installs each successful package. We omit the
+            // eighth argument, so the script defaults to four build threads.
+            // It deletes each selected package's existing build directory before
+            // compiling and silently skips selected names it cannot find.
             core.current_dir(&root).args([
                 "source/",
                 "RelWithDebInfo",
@@ -136,7 +156,29 @@ pub(super) fn run_build(selection: Selection, test: bool) -> Result<()> {
     Ok(())
 }
 
-/// Load the ROS environment in the process that executes colcon.
+/// Run the ROS 2 build or tests from `$HOME/workspace/build/ros2_ws`.
+///
+/// Each colcon invocation runs in Bash after sourcing `/opt/ros/jazzy/setup.bash`.
+/// With the current exclusions from `workspace.toml`, a build runs:
+///
+/// ```text
+/// colcon build --packages-skip logging_ros1_msgs pointmatcher_ros1 slam_ros1
+/// ```
+///
+/// If the exclusion list is empty, `--packages-skip` is omitted. Other options
+/// come from the workspace's `colcon_defaults.yaml`, generated during container
+/// setup from `infrastructure/compilation/ros2/colcon_defaults.yaml.in`. Direct
+/// colcon builds do not read `workspace.toml` or automatically apply its exclusions.
+///
+/// Tests also source the existing workspace's `install/setup.bash`, then run:
+///
+/// ```text
+/// colcon test --return-code-on-test-failure
+/// colcon test-result
+/// ```
+///
+/// The report runs even if the test command fails; a test failure remains an
+/// error. ROS tests use an existing build and do not rebuild the ROS packages.
 fn run_colcon(ros: &Path, test: bool, dry_run: bool, packages_skip: &[String]) -> Result<()> {
     // Keep test-result in the same ROS environment, including after test failures.
     let execute = |args: &[&str]| {
