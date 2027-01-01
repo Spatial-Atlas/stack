@@ -67,8 +67,11 @@ ros2 launch wayfinder_<customer-name> robot.xml
 
 ### Rerun (prototype)
 
-The development ROS 2 container includes Rerun 0.39.0. From a graphical workstation
-container with ROS and the workspace sourced, start Wayfinder and then run:
+The ROS 2 development image includes Rerun 0.39.0. Rebuild and recreate the
+development container after changing the image; existing containers and the
+production solution image do not automatically receive it. Confirm that
+`/opt/wayfinder-rerun/bin/python3` exists, then build and source the ROS workspace.
+From a graphical development container with Wayfinder running, run:
 
 ```bash
 ros2 launch slam_ros2 rerun.xml

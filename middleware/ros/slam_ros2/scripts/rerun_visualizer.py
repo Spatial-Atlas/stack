@@ -1,4 +1,4 @@
-#!/opt/wayfinder-rerun/bin/python3
+#!/usr/bin/env python3
 """Small live Wayfinder viewer, following Rerun's ROS 2 Python example."""
 
 import numpy as np
@@ -7,8 +7,16 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
-import rerun as rr
-import rerun.blueprint as rrb
+try:
+    import rerun as rr
+    import rerun.blueprint as rrb
+except ModuleNotFoundError as error:
+    if error.name not in ("rerun", "rerun.blueprint"):
+        raise
+    raise SystemExit(
+        "Rerun SDK not found. Run in a development container with "
+        "/opt/wayfinder-rerun installed, or activate an environment with rerun-sdk==0.39.0."
+    ) from error
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Path
 from sensor_msgs.msg import PointCloud2

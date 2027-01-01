@@ -11,7 +11,7 @@ mod test_cli;
 use anyhow::Context;
 use clap::Parser;
 use cliclack::{Theme, ThemeState, outro_cancel, set_theme};
-use std::process::ExitCode;
+use std::{path::PathBuf, process::ExitCode};
 
 // Command-line interface for Spatial Atlas host setup
 #[derive(Parser)]
