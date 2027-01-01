@@ -12,11 +12,6 @@ build:
     - summary+
     - desktop_notification+
 
-  packages-skip:
-    - logging_ros1_msgs
-    - pointmatcher_ros1
-    - slam_ros1
-
 test:
   event-handlers:
     - console_cohesion+

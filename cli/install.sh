@@ -111,7 +111,7 @@ install_release() {
         *) printf '\nAdd sa to your PATH for this shell:\n  export PATH="$HOME/.local/bin:$PATH"\n' ;;
     esac
     warn_duplicate_installations "$install_dir/sa"
-    printf '\nNext: run '\''sa init'\'' to set up your workspace.\n'
+    printf '\nNext: run '\''sa host init'\'' to set up your workspace.\n'
 }
 
 install_cli() (

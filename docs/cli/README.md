@@ -4,38 +4,91 @@ For the shortest path to a running development container, follow the [stack quic
 
 ## Commands
 
-### Init the development environment
+### Init the host
 
 Run
 
 ```sh
-sa init
+sa host init
 ```
-to set up the Spatial Atlas Workspace. This checks that Git and the Docker CLI run; Docker daemon and image access errors are reported when starting the container. The workspace contains the configuration file `env.bash`. After running `sa init` open a new Bash terminal or run `source ~/.bashrc` afterward to ensure that the configuration is loaded.
+to set up the Spatial Atlas Workspace. This checks that Git and the Docker CLI run; Docker daemon and image access errors are reported when starting the container. The workspace contains the configuration file `env.bash`. After running `sa host init` open a new Bash terminal or run `source ~/.bashrc` afterward to ensure that the configuration is loaded.
 
-To set up the workspace in a different location, use `sa init --workspace <path>`.
+To set up the workspace in a different location, use `sa host init --workspace <path>`.
 
-### Inspect the workspace configuration
+### Inspect the host configuration
 
 Run
 
 ```sh
-sa env
+sa host info
 ```
 
 to print the current configuration of the Spatial Atlas Workspace.
 
 
-### Manage the development container
+### Set up, build, test, and clean workspaces
 
-After `sa init`, reload `~/.bashrc` and run:
+Run `sa workspace` inside the development container to set up, build, test, and clean core and ROS 2 workspaces:
+
+| Command | Behavior |
+| --- | --- |
+| `sa workspace setup [TARGET]` | Prepare the selected workspaces. |
+| `sa workspace build [TARGET]` | Build the selected core or ROS 2 packages. |
+| `sa workspace test [TARGET]` | Rebuild and test core packages, or test an existing ROS 2 build. |
+| `sa workspace clean [TARGET]` | Remove generated outputs for the selected workspace. |
+
+The target is `core`, `ros2`, or `all`; the default is `all`. Add `--dry-run` to print planned commands or cleanup paths without running them. For `all`, core runs first and a failure stops the ROS 2 operation. Actual ROS 2 operations check the source link and colcon defaults; tests also require an existing ROS 2 installation. Dry runs do not check those ROS prerequisites.
+
+Setup creates the core directories and initializes the ROS 2 workspace. ROS 2 setup generates a colcon defaults file and appends environment settings to `~/.bashrc` each time it runs. Repeated ROS 2 setup appends these settings again. It requires the ROS 2 tools available in the development container.
+
+The repository's [workspace.toml](../../workspace.toml) specifies `[core].packages` in dependency order and `[ros2].packages_skip` for ROS 2 builds. An empty core list skips core; an empty ROS 2 skip list adds no exclusions. Both lists are required, unknown fields are rejected, and package names must be nonempty and unique within each list, using only ASCII letters, digits, underscores, or hyphens.
+
+Core builds remove each selected package's existing build directory before compiling; core tests rebuild with tests enabled. The core build script silently skips package names it cannot find. ROS 2 tests use an existing build, so run `sa workspace build` after core changes before running the combined test. Direct `colcon build` commands do not read the ROS exclusions in `workspace.toml`.
+
+Cleanup removes `build/plain_ws/build` and `build/plain_ws/install` for `core`, or `build/ros2_ws/build`, `build/ros2_ws/install`, and `build/ros2_ws/log` for `ros2`. It preserves source files, workspace roots, the ROS source link, and colcon defaults. It checks selected paths for unexpected files or symbolic links before deleting anything. Preview the operation with `sa workspace clean --dry-run`.
+
+For the workspace layout and a recommended first build, see [Set up the development workspace](../compilation/workspace.md).
+
+### Manage a development container
+
+After `sa host init`, reload `~/.bashrc` and run:
 
 | Command | Description |
 | --- | --- |
-| `sa container start` | Create or start the container. |
-| `sa container shell` | Open a Bash shell in the running container. |
-| `sa container stop` | Stop the container. |
-| `sa container remove` | Remove the stopped container. |
+| `sa container dev start` | Create or start the container. |
+| `sa container dev recreate` | Recreate the container and run its setup. |
+| `sa container dev shell` | Open a Bash shell in the running container. |
+| `sa container dev stop` | Stop the container. |
+| `sa container dev remove` | Remove the stopped container. |
+
+Recreating the container discards changes stored inside it. Bind-mounted host files remain in place, and the post-create setup runs again.
+
+### Manage a runtime container
+
+After `sa host init`, reload `~/.bashrc` and choose a preset from the [container presets](../software-stack.md#runtime-container-presets). Each command requires a preset:
+
+| Command | Description |
+| --- | --- |
+| `sa container runtime pull --preset <PRESET>` | Pull the preset's image without changing a running container. |
+| `sa container runtime start --preset <PRESET>` | Create or start the container in the background. |
+| `sa container runtime shell --preset <PRESET>` | Open a Bash shell in the running container. |
+| `sa container runtime stop --preset <PRESET>` | Stop the container. |
+| `sa container runtime remove --preset <PRESET>` | Remove the stopped container without a confirmation prompt. |
+
+| Option | Description |
+| --- | --- |
+| `--preset <PRESET>` | Required. Selects a service from the runtime Compose configuration. It can appear before or after the command. |
+| `-v`, `--verbose` | Enable verbose CLI output. |
+| `-h`, `--help` | Show help for the selected command. |
+
+For example, start a workstation container and open a shell with:
+
+```sh
+sa container runtime start --preset workstation_deployment_amd64
+sa container runtime shell --preset workstation_deployment_amd64
+```
+
+Removing a container discards changes in its writable layer; bind-mounted host files remain in place. Pulling an image does not change an already running container.
 
 ### Host maintenance and debugging
 
@@ -98,7 +151,7 @@ The installer downloads the repository’s latest GitHub Release and puts `sa` i
 
 ### Additional tools
 
-Complete these steps on the Ubuntu host before using `sa init` or `sa container`. Skip installation steps for tools already installed and working.
+Complete these steps on the Ubuntu host before using `sa host init` or `sa container`. Skip installation steps for tools already installed and working.
 
 #### 1. Install Docker Engine
 
@@ -215,7 +268,7 @@ sudo apt install git
 git --version
 ```
 
-`sa init` clones the public repository over HTTPS. Existing checkouts with either the HTTPS or SSH origin are accepted.
+`sa host init` clones the public repository over HTTPS. Existing checkouts with either the HTTPS or SSH origin are accepted.
 
 #### 4. Install the Dev Container CLI
 

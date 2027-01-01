@@ -1,0 +1,15 @@
+[core]
+packages = [
+    "logging",
+    "licensing",
+    "file_handling",
+    "nabo",
+    "pointmatcher",
+    "kinematics_cpp",
+    "sensors",
+    "file_handling_flatbuffers",
+    "slam",
+]
+
+[ros2]
+packages_skip = []

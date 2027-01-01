@@ -32,7 +32,7 @@ In practice:
 - Trajectory fusion connects `map` to geodetic frames (`enu`, `utm`, `lla`) using IMU + GNSS.
 - Transform broadcaster publishes static base-to-sensor transforms and dynamic transforms needed by downstream nodes.
 
-![Coordinate Frames](../pictures/coordinate_frames.png)
+![Coordinate Frames](../../../pictures/coordinate_frames.png)
 
 Legend:
 
@@ -58,7 +58,7 @@ Wayfinder is composed by the following modules:
 
 The following diagram depicts the data-flow between them:
 
-![Wayfinder System Architecture](../pictures/system_architecture.png)
+![Wayfinder System Architecture](../../../pictures/system_architecture.png)
 
 ## Runtime modes
 

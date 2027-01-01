@@ -1,6 +1,6 @@
 //! Helpers for resolving workspace settings.
 
-use crate::config::GITHUB_ORG;
+use crate::config::host::GITHUB_ORG;
 use anyhow::{Context, Result, ensure};
 use std::{ffi::OsString, path::PathBuf};
 

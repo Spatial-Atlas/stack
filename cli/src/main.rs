@@ -1,8 +1,8 @@
 mod config;
 mod container;
-mod env;
-mod init;
+mod host;
 mod record;
+mod workspace;
 mod workspace_utils;
 
 #[cfg(test)]
@@ -11,7 +11,7 @@ mod test_cli;
 use anyhow::Context;
 use clap::Parser;
 use cliclack::{Theme, ThemeState, outro_cancel, set_theme};
-use std::{path::PathBuf, process::ExitCode};
+use std::process::ExitCode;
 
 // Command-line interface for Spatial Atlas host setup
 #[derive(Parser)]
@@ -34,18 +34,20 @@ enum Commands {
         #[arg(short, long, value_name = "PATH")]
         output: PathBuf,
     },
-    /// Manage the development container
+    /// Build, test, and clean the development workspace
+    Workspace {
+        #[command(subcommand)]
+        command: workspace::Command,
+    },
+    /// Manage development and runtime containers
     Container {
         #[command(subcommand)]
         command: container::Command,
     },
-    /// Show the active workspace from the current shell
-    Env,
-    /// Prepare the development workspace
-    Init {
-        /// Absolute workspace path (defaults to ~/Spatial-Atlas)
-        #[arg(long, value_name = "PATH")]
-        workspace: Option<PathBuf>,
+    /// Set up and inspect the host environment
+    Host {
+        #[command(subcommand)]
+        command: host::HostCommand,
     },
 }
 
@@ -86,9 +88,11 @@ fn main() -> ExitCode {
     // Execute the selected command and attach context for error reporting.
     let result = match cli.command {
         Commands::Record { output } => record::run(output).context("Recording failed"),
-        Commands::Container { command } => container::run(command).context("Container command failed"),
-        Commands::Env => env::run().context("Cannot show environment"),
-        Commands::Init { workspace } => init::run(workspace).context("Workspace setup failed"),
+        Commands::Workspace { command } => workspace::run(command),
+        Commands::Container { command } => {
+            container::run(command).context("Container command failed")
+        }
+        Commands::Host { command } => host::run(command),
     };
 
     // Report the result using cliclack's outro system.

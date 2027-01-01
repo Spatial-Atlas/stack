@@ -43,6 +43,8 @@
 				"ms-vscode.cpptools",
 				"ms-vscode.cpptools-extension-pack",
 				"xaver.clang-format",
+				// Rust
+				"rust-lang.rust-analyzer",
 				// Python
 				"charliermarsh.ruff",
 				"ms-python.python",
@@ -78,6 +80,6 @@
 	"updateRemoteUserUID": true,
 	// Commands to run after the container is created
 	"postCreateCommand": [
-		".devcontainer/scripts/post_create.sh"
+		"source/.devcontainer/scripts/post_create.sh"
 	]
 }

@@ -275,7 +275,10 @@ fn exports_workspace_path() {
 fn sources_environment_only_once() {
     let home = tempdir().unwrap();
     let bashrc = home.path().join(".bashrc");
-    let source_line = format!("source '{}' # spatial-atlas env", home.path().join(WORKSPACE_NAME).join(ENV_FILE).display());
+    let source_line = format!(
+        "source '{}' # spatial-atlas env",
+        home.path().join(WORKSPACE_NAME).join(ENV_FILE).display()
+    );
     const ORIGINAL: &str = "export EDITOR=vim";
     fs::write(&bashrc, ORIGINAL).unwrap();
 
@@ -294,7 +297,10 @@ fn sources_environment_only_once() {
 fn appends_source_without_migrating_inline_exports() {
     let home = tempdir().unwrap();
     let bashrc = home.path().join(".bashrc");
-    let source_line = format!("source '{}' # spatial-atlas env", home.path().join(ENV_FILE).display());
+    let source_line = format!(
+        "source '{}' # spatial-atlas env",
+        home.path().join(ENV_FILE).display()
+    );
     let original = format!(r#"export {WORKSPACE_ENV_VAR}="$HOME/{WORKSPACE_NAME}""#);
     fs::write(&bashrc, &original).unwrap();
 
@@ -310,7 +316,10 @@ fn appends_source_without_migrating_inline_exports() {
 fn reports_duplicates_without_rewriting_bashrc() {
     let home = tempdir().unwrap();
     let bashrc = home.path().join(".bashrc");
-    let source_line = format!("source '{}' # spatial-atlas env", home.path().join(ENV_FILE).display());
+    let source_line = format!(
+        "source '{}' # spatial-atlas env",
+        home.path().join(ENV_FILE).display()
+    );
     let contents = format!("{source_line}\n{source_line}\nexport {WORKSPACE_ENV_VAR}=/other\n");
     fs::write(&bashrc, &contents).unwrap();
 
@@ -318,7 +327,10 @@ fn reports_duplicates_without_rewriting_bashrc() {
     assert_eq!(find_duplicates(&contents, 2, home.path(), true).len(), 3);
     configure_bash(home.path(), home.path()).unwrap();
     // Consolidation removes duplicate managed lines while preserving the user export.
-    assert_eq!(fs::read_to_string(bashrc).unwrap(), format!("export {WORKSPACE_ENV_VAR}=/other\n{source_line}\n"));
+    assert_eq!(
+        fs::read_to_string(bashrc).unwrap(),
+        format!("export {WORKSPACE_ENV_VAR}=/other\n{source_line}\n")
+    );
 }
 
 /// Verify that a previous custom selection does not change the next run’s default.
@@ -342,11 +354,17 @@ fn uses_default_unless_workspace_is_explicit() {
     let output = Command::new("/bin/bash")
         .env_clear()
         .env("HOME", home.path())
-        .args(["-c", &format!(r#"source "$HOME/.bashrc" && /usr/bin/printenv {WORKSPACE_ENV_VAR}"#)])
+        .args([
+            "-c",
+            &format!(r#"source "$HOME/.bashrc" && /usr/bin/printenv {WORKSPACE_ENV_VAR}"#),
+        ])
         .output()
         .unwrap();
     assert!(output.status.success());
-    assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), default.to_str().unwrap());
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap().trim(),
+        default.to_str().unwrap()
+    );
 }
 
 /// Reject workspace paths whose meaning depends on the current directory.

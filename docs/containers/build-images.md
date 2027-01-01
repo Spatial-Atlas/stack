@@ -37,9 +37,9 @@ The build type applies to libraries compiled from source. An explicit `--build-t
 | Intel VTune (AMD64 only) | ✅ | |
 | Build type | `RelWithDebInfo` | `Release` |
 
-The Rust toolchain is shared and root-owned. Cargo uses each user’s `~/.cargo` for caches and installed binaries. Login shells add each user’s `~/.cargo/bin` to `PATH`, so binaries installed with `cargo install` are available directly. Other shells need to inherit or configure that path. Update the shared toolchain by rebuilding the image.
+The Rust toolchain is shared and root-owned. Cargo uses each user’s `~/.cargo` for caches and installed binaries. The image puts `/home/sa-user/.cargo/bin` on `PATH` for all processes, so commands installed by `sa-user` with `cargo install` are available directly. Login shells also add the current user’s `~/.cargo/bin` to `PATH`; other users must configure it for non-login processes. Update the shared toolchain by rebuilding the image.
 
-The foundation script builds both `devel` and `production` targets from
+The image build script builds both `devel` and `production` targets from
 [1-base.Dockerfile](../../infrastructure/containers/1-base.Dockerfile) and
 [2.b-middleware-ros2.Dockerfile](../../infrastructure/containers/2.b-middleware-ros2.Dockerfile).
 Each ROS 2 target inherits its matching base image. Only the development
@@ -55,11 +55,11 @@ Note: The OS foundation creates `sa-user` with UID/GID 1000 to match the common 
 You can build both image types without exporting `CMAKE_TOOLCHAIN_FILE` on the host.
 
 - Foundation Dockerfiles copy the toolchain from the monorepo to `/tmp/toolchain.cmake` and pass that path to the dependency build scripts.
-- `build_solution_images.sh` sets `CMAKE_TOOLCHAIN_FILE` inside the build container.
+- The solution Dockerfile uses the toolchain path selected by `sa workspace setup`.
 
 ### Foundation images
 
-Run `sa init` on the host, then open a new Bash terminal. The build script uses
+Run `sa host init` on the host, then open a new Bash terminal. The build script uses
 `SPATIAL_ATLAS_DIR_PATH` to locate the monorepo for the Docker build context.
 Run the commands below from this directory.
 
@@ -67,12 +67,10 @@ Run the commands below from this directory.
 cd "$SPATIAL_ATLAS_DIR_PATH/stack/infrastructure/containers"
 ```
 
-Choose one target device per invocation. Supply it with `--target-device` or the
-`TARGET_DEVICE` environment variable. The flag takes precedence when both are set.
+Supply the target device with `--target-device` or the `TARGET_DEVICE` environment variable. The flag takes precedence when both are set. Full builds currently support `amd64`; Jetson solution builds require CLI support for ROS Humble.
 
 ```bash
-./build_foundation_images.sh --target-device amd64
-./build_foundation_images.sh --target-device jetson
+./build_docker_images.sh --target-device amd64
 ```
 
 The builder derives Docker's platform and the Dockerfile build argument
@@ -85,17 +83,16 @@ to select the appropriate stage.
 | `amd64` | `linux/amd64` | `generic` | `platform-amd64-generic` |
 | `jetson` | `linux/arm64` | `jetson` | `platform-arm64-jetson` |
 
-Each invocation builds five images in this order, `os`, `base-devel`,
-`middleware-ros2-devel`, `base-production`, and `middleware-ros2-production`.
+Each invocation builds the five foundation images in this order: `os`, `base-devel`,
+`middleware-ros2-devel`, `base-production`, and `middleware-ros2-production`. It then builds the solution image from the production ROS 2 foundation.
 The OS image is shared. Each ROS 2 image uses its matching base. Local image
 references follow `spatial-atlas/foundation/<flavor>-<device>:latest`.
 
 By default, the development base compiles its native dependencies with
-`RelWithDebInfo` and the production base uses `Release`. To compile both with
-debug settings for a local Jetson build, use the following command.
+`RelWithDebInfo` and the production base uses `Release`. To compile both with debug settings, use the following command.
 
 ```bash
-./build_foundation_images.sh --target-device jetson --build-type Debug
+./build_docker_images.sh --target-device amd64 --build-type Debug
 ```
 
 Images stay local by default. Add `--push` to publish each completed image to
@@ -107,10 +104,7 @@ for the base and ROS 2 layers. Set `--build-arg BUILD_TYPE=RelWithDebInfo` or
 `--build-arg BASE_IMAGE=spatial-atlas/foundation/base-<target>-<device>:latest`.
 
 The Jetson build uses NVIDIA L4T. Generic ARM64 builds are currently unsupported.
-Use `TARGET_DEVICE=jetson` for foundation builds, solution builds and customer shipping. For example,
-`solution-ros2-jetson:latest` runs on NVIDIA Jetson devices. The Compose services
-`workstation_deployment_jetson` and `robot_deployment_jetson` pull this image. Publish the new foundation images
-before building the corresponding solution images.
+The Compose services `workstation_deployment_jetson` and `robot_deployment_jetson` use Jetson solution images. The CLI currently requires ROS Jazzy, while the Jetson foundation uses Humble, so the full build is not yet supported for Jetson.
 
 ## Container Registry
 
@@ -139,13 +133,7 @@ With `--push`, each successful build is tagged and pushed before the next build 
 ###### amd64
 
 ```shell
-./build_foundation_images.sh --target-device amd64 --push
-```
-
-###### Jetson
-
-```shell
-./build_foundation_images.sh --target-device jetson --push
+./build_docker_images.sh --target-device amd64 --push
 ```
 
 
@@ -160,53 +148,12 @@ and then:
 2. Give GitHub Actions of the repository access to the image as explained [here](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#ensuring-workflow-access-to-your-package)
 
 
-# Generate solution container
+## Solution images
 
-The following instructions reference `build_solution_images.sh`, which is not present in this checkout.
+For amd64, the script builds solution images after the foundation images.
 
-Use `build_solution_images.sh` to clone a branch/tag, build core + ROS2 packages inside a container, and save the resulting image locally. Add `--push` to publish to GHCR.
+The production foundation produces `spatial-atlas/release/solution-ros2-amd64:latest`. Add `--push` to publish it under `ghcr.io`. Docker builds from the current checkout, including local changes; it does not clone a Git ref or produce a revision tag.
 
-## Script location
+The solution Dockerfile installs ROS dependencies in a shared stage, installs `sa` from this checkout, and runs `sa workspace setup all` and `sa workspace build all`. The final stage copies the core and ROS 2 install trees without the build trees or source checkout. Package selection and ROS exclusions come from `workspace.toml`. The CLI uses `RelWithDebInfo` and four threads for the core build; ROS options come from the colcon defaults template. `--build-type` applies only to foundation images.
 
-```shell
-./build_solution_images.sh --target-device amd64
-```
-
-## Runtime arguments (environment variables)
-
-- `GIT_REF` (default: `main`): branch or tag to checkout.
-- `TARGET_DEVICE` (required unless `--target-device` is supplied): `amd64` or `jetson`.
-- `MAX_NUMBER_THREADS_BUILD` (default: `nproc`): build parallelism.
-- `BUILD_TYPE` (default: `Release`): CMake build type for core and ROS 2 packages. An explicit `--build-type` takes precedence.
-- `REPO_URL` (default: `git@github.com:spatial-atlas/stack.git`): repository to clone.
-- `DOCKER_URL_PREFIX` (default: `devel`): first path segment in GHCR (`devel`, `release`, `demo`, `customer-xyz`, etc).
-- `BASE_IMAGE` overrides the foundation image. With `DOCKER_URL_PREFIX=release`, the default is `ghcr.io/spatial-atlas/foundation/middleware-ros2-production-<device>:latest`. Other channels default to `middleware-ros2-devel-<device>:latest` in the same registry path.
-- `SAVED_IMAGE_TEMPLATE` (optional override): full destination template for pushes.
-
-## Usage examples
-
-```shell
-./build_solution_images.sh --target-device amd64
-```
-
-```shell
-GIT_REF=main DOCKER_URL_PREFIX=demo ./build_solution_images.sh --target-device jetson --push
-```
-
-```shell
-GIT_REF=v1.2.0 DOCKER_URL_PREFIX=release ./build_solution_images.sh --target-device amd64 --push
-```
-
-## Generated image name
-
-By default, pushed images follow:
-
-```text
-ghcr.io/spatial-atlas/<DOCKER_URL_PREFIX>/solution-ros2-<TARGET_DEVICE>:<sanitized_git_ref>-<short_sha>
-```
-
-Example:
-
-```text
-ghcr.io/spatial-atlas/release/solution-ros2-amd64:main-475503a
-```
+The Jetson foundation uses ROS Humble, but the current CLI sources ROS Jazzy. The script therefore fails early for Jetson.

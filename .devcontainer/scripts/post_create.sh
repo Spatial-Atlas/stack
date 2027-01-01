@@ -1,18 +1,9 @@
-#!/bin/bash
+#!/bin/sh
+set -eu
 
-SCRIPTS_DIR="${HOME}/workspace/.devcontainer/scripts"
-
-# Build workspaces.
-sh "${SCRIPTS_DIR}/post_create/set_up_plain_ws.sh"
-
-if [ "$MIDDLEWARE" = "ROS1" ]; then
-    sh "${SCRIPTS_DIR}/post_create/set_up_ros1_ws.sh"
-elif [ "$MIDDLEWARE" = "ROS2" ]; then
-    sh "${SCRIPTS_DIR}/post_create/set_up_ros2_ws.sh"
-else
-    echo "Error: MIDDLEWARE environment variable must be set to either 'ROS1' or 'ROS2'."
-    exit 1
-fi
+# Install the CLI from this checkout, then prepare the development workspaces.
+cargo install --locked --force --path "${HOME}/workspace/source/cli"
+"${CARGO_HOME:-${HOME}/.cargo}/bin/sa" workspace setup
 
 # Tooling
 ## Add Intel VTune environment setup to .bashrc if not already present

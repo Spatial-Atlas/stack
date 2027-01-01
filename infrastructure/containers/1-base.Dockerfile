@@ -52,9 +52,9 @@ RUN apt install -y --no-install-recommends \
 # shims in /opt/rust/bin, which the image adds to PATH for all users. At runtime,
 # CARGO_HOME is unset by default, so Cargo stores caches and installed programs
 # in each user's ~/.cargo. --no-modify-path skips rustup's shell configuration;
-# /etc/profile.d adds each user's ~/.cargo/bin to PATH for login shells.
+# /etc/profile.d adds the current user's ~/.cargo/bin for login shells.
 ENV RUSTUP_HOME=/opt/rustup
-ENV PATH=/opt/rust/bin:${PATH}
+ENV PATH=/home/sa-user/.cargo/bin:/opt/rust/bin:${PATH}
 RUN apt install -y --no-install-recommends ca-certificates curl \
     && curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs -o /tmp/rustup-init.sh \
     && CARGO_HOME=/opt/rust sh /tmp/rustup-init.sh -y --no-modify-path --default-toolchain 1.90.0 \
