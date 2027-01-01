@@ -80,6 +80,6 @@
 	"updateRemoteUserUID": true,
 	// Commands to run after the container is created
 	"postCreateCommand": [
-		".devcontainer/scripts/post_create.sh"
+		"source/.devcontainer/scripts/post_create.sh"
 	]
 }
