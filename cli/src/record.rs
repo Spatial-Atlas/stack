@@ -1,3 +1,4 @@
+use crate::process::CommandExt;
 use anyhow::{Context, Result, bail};
 use std::{path::PathBuf, process::Command};
 
@@ -33,7 +34,7 @@ pub fn run(output: PathBuf) -> Result<()> {
             "/dense_mapper/map_point_cloud",
             "/dense_mapper/operation_mode",
         ])
-        .status()
+        .status_logged()
         .context("Could not start ros2; source the ROS environment first")?;
     if !status.success() {
         bail!("ros2 bag record exited with {status}");
