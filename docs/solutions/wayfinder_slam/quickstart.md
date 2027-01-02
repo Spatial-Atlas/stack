@@ -65,6 +65,39 @@ ros2 launch wayfinder_<customer-name> robot.xml
 
 ## 3. Visualize results
 
+### Rerun (prototype)
+
+The ROS 2 development image includes Rerun 0.39.0. Rebuild and recreate the
+development container after changing the image; existing containers and the
+production solution image do not automatically receive it. Confirm that
+`/opt/wayfinder-rerun/bin/python3` exists, then build and source the ROS workspace.
+From a graphical development container with Wayfinder running, run:
+
+```bash
+ros2 launch slam_ros2 rerun.xml
+```
+
+The node opens the viewer in the container and shows the map, registered cloud,
+trajectory and robot position. It follows message timestamps on the `ros_time`
+timeline. The map appears after it is published or loaded. Display forwarding and
+graphics access must be available in the container, as for RViz.
+
+To record outputs to MCAP, run the `sa` CLI in a sourced ROS environment while
+Wayfinder is running (the output directory must not already exist):
+
+```bash
+sa record --output /home/sa-user/workspace/datasets/wayfinder-output
+```
+
+Stop recording with Ctrl-C, then open the resulting `.mcap` file in the container:
+
+```bash
+rerun /home/sa-user/workspace/datasets/wayfinder-output/wayfinder-output_0.mcap
+```
+
+The CLI must be installed or otherwise available in that environment. ROS bag
+timestamps use the recorder clock; the viewer can also expose message timestamps.
+
 ### RViz
 
 The RViz dashboard provides a 3D view of the active SLAM outputs, including trajectory, map point cloud, and estimated rigid-body transformations.

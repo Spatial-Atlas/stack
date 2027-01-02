@@ -364,6 +364,7 @@ install(
     scripts/extract_static_transforms_from_mcap.py
     scripts/compute_T_base_gnss.py
     scripts/print_point_cloud_fields.py
+    scripts/rerun_visualizer.py
   DESTINATION lib/${PROJECT_NAME}
 )
 install(

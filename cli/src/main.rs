@@ -2,6 +2,7 @@ mod config;
 mod container;
 mod host;
 mod process;
+mod record;
 mod workspace;
 mod workspace_utils;
 
@@ -11,7 +12,7 @@ mod test_cli;
 use anyhow::Context;
 use clap::Parser;
 use cliclack::{Theme, ThemeState, outro_cancel, set_theme};
-use std::process::ExitCode;
+use std::{path::PathBuf, process::ExitCode};
 
 // Command-line interface for Spatial Atlas host setup
 #[derive(Parser)]
@@ -28,6 +29,12 @@ struct Cli {
 
 #[derive(clap::Subcommand)]
 enum Commands {
+    /// Record Wayfinder SLAM outputs to an MCAP bag (run in a sourced ROS environment)
+    Record {
+        /// Output bag directory
+        #[arg(short, long, value_name = "PATH")]
+        output: PathBuf,
+    },
     /// Build, test, and clean the development workspace
     Workspace {
         #[command(subcommand)]
@@ -81,6 +88,7 @@ fn main() -> ExitCode {
 
     // Execute the selected command and attach context for error reporting.
     let result = match cli.command {
+        Commands::Record { output } => record::run(output).context("Recording failed"),
         Commands::Workspace { command } => workspace::run(command),
         Commands::Container { command } => {
             container::run(command).context("Container command failed")
