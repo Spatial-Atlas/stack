@@ -1,6 +1,7 @@
 mod config;
 mod container;
 mod host;
+mod process;
 mod record;
 mod workspace;
 mod workspace_utils;
@@ -17,7 +18,7 @@ use std::{path::PathBuf, process::ExitCode};
 #[derive(Parser)]
 #[command(name = "sa", version, about = "Spatial Atlas host setup")]
 struct Cli {
-    /// Enable verbose output
+    /// Print executed commands and enable verbose output
     #[arg(short, long, global = true)]
     verbose: bool,
 
