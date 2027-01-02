@@ -1,6 +1,7 @@
 use crate::config::host::{
     ENV_FILE, GITHUB_ORG, REPOSITORIES, WORKSPACE_DIRECTORIES, WORKSPACE_ENV_VAR, WORKSPACE_NAME,
 };
+use crate::process::CommandExt;
 use crate::workspace_utils::{self, resolve_home_dir};
 use anyhow::{Context, Result, ensure};
 use cliclack::{intro, outro};
@@ -76,7 +77,7 @@ fn check_prerequisites() -> Result<()> {
         let status = Command::new(tool)
             .arg("--version")
             .stdout(Stdio::null())
-            .status()
+            .status_logged()
             .with_context(|| format!("Cannot run {tool}. Check installation and PATH"))?;
         ensure!(status.success(), "{tool} --version failed");
     }
@@ -293,7 +294,7 @@ fn ensure_checkout(
         let origin_query = Command::new("git")
             .current_dir(&checkout_dir)
             .args(["config", "--local", "--get", "remote.origin.url"])
-            .output()?;
+            .output_logged()?;
 
         // Convert the origin URL to a comparable format by trimming whitespace and the ".git" suffix
         let origin_url = std::str::from_utf8(&origin_query.stdout)?
@@ -321,7 +322,7 @@ fn ensure_checkout(
     let status = Command::new("git")
         .args(["clone", "--quiet", &clone_url])
         .arg(&checkout_dir)
-        .status()?;
+        .status_logged()?;
     // Check if the clone operation was successful
     ensure!(
         status.success(),
