@@ -4,6 +4,8 @@ For the shortest path to a running development container, follow the [stack quic
 
 ## Commands
 
+Add `-v` or `--verbose` to any command to print each external command to stderr before it runs, including its arguments and effective working directory. For example, `sa --verbose container dev start` shows the underlying `devcontainer` invocation. The flag can appear before or after subcommands. Commands still execute normally; use workspace `--dry-run` to preview workspace operations without running them. Verbose output also includes tool checks and other diagnostic messages.
+
 ### Init the host
 
 Run
@@ -78,7 +80,7 @@ After `sa host init`, reload `~/.bashrc` and choose a preset from the [container
 | Option | Description |
 | --- | --- |
 | `--preset <PRESET>` | Required. Selects a service from the runtime Compose configuration. It can appear before or after the command. |
-| `-v`, `--verbose` | Enable verbose CLI output. |
+| `-v`, `--verbose` | Print executed commands and enable verbose CLI output. |
 | `-h`, `--help` | Show help for the selected command. |
 
 For example, start a workstation container and open a shell with:

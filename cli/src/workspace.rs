@@ -1,7 +1,8 @@
 //! Run development tasks in the workspace prepared by the Dev Container.
 
-use crate::config::build::{load_build_config, BUILD_SCRIPT, ROS_SETUP};
-use anyhow::{ensure, Context, Result};
+use crate::config::build::{BUILD_SCRIPT, ROS_SETUP, load_build_config};
+use crate::process::CommandExt;
+use anyhow::{Context, Result, ensure};
 use clap::{Args, ValueEnum};
 use std::{
     env, fs,
@@ -68,9 +69,8 @@ fn run_command(command: &mut ProcessCommand, description: &str, dry_run: bool) -
         println!("{description}");
         return Ok(());
     }
-    log::debug!("{command:?}");
     let status = command
-        .status()
+        .status_logged()
         .with_context(|| format!("Cannot start {description}"))?;
     ensure!(status.success(), "{description} returned {status}");
     Ok(())

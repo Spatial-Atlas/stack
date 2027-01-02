@@ -1,6 +1,7 @@
 //! Development and runtime container lifecycle commands.
 
 use crate::config::host::WORKSPACE_ENV_VAR;
+use crate::process::CommandExt;
 use anyhow::{Context, Result, ensure};
 use std::{env, path::PathBuf, process::Command as ProcessCommand};
 
@@ -60,7 +61,7 @@ pub(super) fn run(command: Command) -> Result<()> {
     };
 
     // Report both failures to launch and unsuccessful exit statuses.
-    let status = process_command.status().with_context(|| {
+    let status = process_command.status_logged().with_context(|| {
         format!(
             "Cannot run {:?}. Check installation and PATH",
             process_command.get_program()
